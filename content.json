@@ -2,6 +2,10 @@
   "handle": "LAZIE",
   "login": "saltless-bruh",
   "version": "v0x7A69",
+  "intro": {
+    "line": "breaks systems, trains models, learns k8s. my sleep refuses to fine-tune.",
+    "title": "pentester → ai engineer"
+  },
   "prompt": {
     "user": "chill",
     "host": "root"
@@ -59,44 +63,33 @@
   ],
   "resume": {
     "role": [
-      "offensive security. agentic ai systems.",
-      "i build agents that do the recon, the triage and the paperwork,",
-      "all of it local on one consumer gpu. then i nap."
+      "pentester by trade, ai engineer in training.",
+      "i used to only break models. now i train them too:",
+      "ml to llm, text to vision, fine-tunes on one 12 gb gpu.",
+      "linux daily, aws known, k8s in progress",
+      "(so far i've containerised everything except my sleep schedule).",
+      "",
+      "why do pentesters make good ai engineers?",
+      "we're used to things that don't do what they're told."
     ],
-    "stack": [
+    "experience": [
       {
-        "label": "offense",
-        "items": [
-          "metasploit",
-          "burp",
-          "bloodhound",
-          "sliver",
-          "mythic"
+        "role": "ai implementation strategist",
+        "org": "saigon newport corporation (snp), security team",
+        "dates": "2026-07 → 2026-10",
+        "did": [
+          "built memory-system: self-hosted rag that the team's agents query via mcp",
+          "fastapi, pgvector, row-level security per team, deny-by-default access",
+          "fixed a 1 gb wiki an ai pipeline broke: right answers ~40% → nearly all"
         ]
       },
       {
-        "label": "",
-        "items": [
-          "ligolo-ng",
-          "pspy",
-          "peass-ng"
-        ]
-      },
-      {
-        "label": "ai",
-        "items": [
-          "llama.cpp",
-          "pgvector",
-          "mcp",
-          "langchain",
-          "unsloth"
-        ]
-      },
-      {
-        "label": "ops",
-        "items": [
-          "docker",
-          "linux"
+        "role": "cloud intern, team lead",
+        "org": "aws first cloud journey",
+        "dates": "2025-09 → 2025-12",
+        "did": [
+          "led the team; built aws for an iot safety platform (iot core, lambda, sns)",
+          "built a certificate service: own ca, hsm-held keys over pkcs#11, audit logging"
         ]
       }
     ],
@@ -111,6 +104,10 @@
           {
             "name": "csrf-shield-ai",
             "blurb": "CSRF risk scoring for HAR captures, with a Go triage TUI"
+          },
+          {
+            "name": "AegisOrch",
+            "blurb": "multi-agent malware reversing on local llms: binary in, att&ck report out"
           }
         ]
       },
@@ -141,10 +138,112 @@
         ]
       }
     ],
+    "honors": [
+      {
+        "text": "nsucrypto 2026 · bronze medal, international olympiad in cryptography"
+      },
+      {
+        "text": "iciit 2027 (acm) · co-author, agentmailguard benchmark paper",
+        "href": "https://github.com/leluc212/AgentMailGuard"
+      },
+      {
+        "text": "redreaper ctf 2026 · team ranked 42 of 369"
+      },
+      {
+        "text": "net challenge 2026 · best individual contestant, qualifier"
+      },
+      {
+        "text": "greyctf 2026 · solved 4 of 5 ai/ml challenges"
+      },
+      {
+        "text": "tuctf 2026 · team placed 85th"
+      }
+    ],
+    "certs": [
+      {
+        "name": "htb cpts",
+        "state": "in progress"
+      },
+      {
+        "name": "isc2 sscp",
+        "state": "2026-02"
+      },
+      {
+        "name": "cisco ethical hacker",
+        "state": "2026-03"
+      },
+      {
+        "name": "cisco cyberops associate",
+        "state": "2023-11"
+      },
+      {
+        "name": "cisco ccna: intro to networks",
+        "state": "2023-07"
+      }
+    ],
+    "stack": [
+      {
+        "label": "offense",
+        "items": [
+          "burp",
+          "nmap",
+          "metasploit",
+          "bloodhound",
+          "sliver"
+        ]
+      },
+      {
+        "label": "",
+        "items": [
+          "ligolo-ng",
+          "ghidra",
+          "radare2",
+          "wireshark"
+        ]
+      },
+      {
+        "label": "ai",
+        "items": [
+          "llama.cpp",
+          "unsloth",
+          "pgvector",
+          "mcp",
+          "langchain",
+          "crewai"
+        ]
+      },
+      {
+        "label": "infra",
+        "items": [
+          "linux",
+          "docker",
+          "aws",
+          "k8s (learning)"
+        ]
+      },
+      {
+        "label": "code",
+        "items": [
+          "python",
+          "bash",
+          "typescript",
+          "rust",
+          "go"
+        ]
+      }
+    ],
+    "education": [
+      "b.sc. information assurance · fpt university hcmc · 2022 → 2027",
+      "ielts 6.5"
+    ],
     "links": [
       {
         "label": "github",
         "href": "https://github.com/saltless-bruh"
+      },
+      {
+        "label": "linkedin",
+        "href": "https://www.linkedin.com/in/huytran1912"
       }
     ]
   },
@@ -307,12 +406,24 @@
   "contact": {
     "links": [
       {
+        "label": "linkedin",
+        "href": "https://www.linkedin.com/in/huytran1912"
+      },
+      {
+        "label": "telegram",
+        "href": "https://t.me/huyqt"
+      },
+      {
         "label": "github",
         "href": "https://github.com/saltless-bruh"
       }
     ],
+    "email": {
+      "user": "huyqt1912",
+      "domain": "gmail.com"
+    },
     "note": [
-      "a direct address arrives with the domain. until then this is the way."
+      "replies may be slow. it's called napping for a reason."
     ]
   },
   "emptyDir": "(empty. being collected.)",

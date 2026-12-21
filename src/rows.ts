@@ -57,6 +57,8 @@ export type Run = {
   href?: string;
   /** A command the shell runs when the run is clicked, as if typed. With `href`, plain clicks run it and others follow the link. */
   cmd?: string;
+  /** An address shown only on a click: the page holds its halves, never the joined form. */
+  mail?: { user: string; domain: string };
 };
 export type Row = { runs: Run[]; cls?: string };
 
@@ -164,7 +166,9 @@ export function renderRowsHtml(rows: Row[]): string {
           const cls = [r.style ?? "text", r.cls].filter(Boolean).join(" ");
           const cmd = r.cmd === undefined ? "" : ` data-cmd="${esc(r.cmd)}"`;
           const text = r.href ? `<a href="${esc(r.href)}"${cmd}>${esc(r.text)}</a>`
-            : cmd ? `<button type="button"${cmd}>${esc(r.text)}</button>` : esc(r.text);
+            : cmd ? `<button type="button"${cmd}>${esc(r.text)}</button>`
+            : r.mail ? `<button type="button" data-mail-user="${esc(r.mail.user)}" data-mail-domain="${esc(r.mail.domain)}">${esc(r.text)}</button>`
+            : esc(r.text);
           return `<span class="${cls}" style="--c:${r.col}">${text}</span>`;
         })
         .join("");

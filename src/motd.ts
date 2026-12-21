@@ -26,6 +26,8 @@ export function motdRows(c: Content): Row[] {
   // there is no second word beside it because the mark is the only word there is.
   rows.push({ runs: [{ col: Math.max(0, markCols - c.version.length), text: c.version, style: "muted" }] });
   for (const line of art) rows.push({ cls: "bn", runs: [{ col: 0, text: line }] });
+  // The one line that says who this is. Everything below it exists to prove it.
+  rows.push({ runs: [{ col: 0, text: c.intro.line, style: "text" }] });
   rows.push(blank());
 
   // The Panel is the persona, never the machine. Every value is a state or a joke.

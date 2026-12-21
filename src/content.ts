@@ -9,9 +9,19 @@ export type StackRow = { label: string; items: string[] };
 export type Repo = { name: string; blurb: string };
 export type Lane = { label: string; repos: Repo[] };
 export type Link = { label: string; href: string };
-export type Resume = { role: string[]; stack: StackRow[]; lanes: Lane[]; links: Link[] };
+export type Job = { role: string; org: string; dates: string; did: string[] };
+export type Honor = { text: string; href?: string };
+export type Cert = { name: string; state: string };
+export type Resume = {
+  role: string[]; experience: Job[]; lanes: Lane[]; honors: Honor[]; certs: Cert[];
+  stack: StackRow[]; education: string[]; links: Link[];
+};
 export type Section = { heading: string; lines: string[] };
-export type ContactContent = { links: Link[]; note: string[] };
+/**
+ * The email is kept as two halves and joined only by the client on a click, so no `@` is in the
+ * page or the repository for an address-harvesting regex to find.
+ */
+export type ContactContent = { links: Link[]; email: { user: string; domain: string }; note: string[] };
 import type { EffortCfg } from "./client/effort.ts";
 
 export type NappingContent = {
@@ -48,6 +58,8 @@ export type Content = {
   handle: string;
   login: string;
   version: string;
+  /** The one line under the mark that says who this is, and the home tab's title after the handle. */
+  intro: { line: string; title: string };
   prompt: { user: string; host: string };
   panel: { uptime: string };
   boot: BootLine[];
@@ -149,7 +161,26 @@ export function validateContent(raw: unknown): Content {
 
   const r = obj(c.resume, "resume");
   const resume: Resume = {
-    role: arr(r.role, "resume.role").map((v, i) => str(v, `resume.role[${i}]`)),
+    // A blank line is a paragraph break, as in privacy.
+    role: arr(r.role, "resume.role").map((v, i) => { if (typeof v !== "string") throw new Error(`content.json: resume.role[${i}] must be a string`); return v; }),
+    experience: arr(r.experience, "resume.experience").map((v, i) => {
+      const o = obj(v, `resume.experience[${i}]`);
+      const k = (f: string) => str(o[f], `resume.experience[${i}].${f}`);
+      return { role: k("role"), org: k("org"), dates: k("dates"), did: arr(o.did, `resume.experience[${i}].did`).map((x, j) => str(x, `resume.experience[${i}].did[${j}]`)) };
+    }),
+    honors: arr(r.honors, "resume.honors").map((v, i) => {
+      const o = obj(v, `resume.honors[${i}]`);
+      const text = str(o.text, `resume.honors[${i}].text`);
+      if (o.href === undefined) return { text };
+      const href = str(o.href, `resume.honors[${i}].href`);
+      if (!href.startsWith("https://")) throw new Error(`content.json: resume.honors[${i}].href must be https`);
+      return { text, href };
+    }),
+    certs: arr(r.certs, "resume.certs").map((v, i) => {
+      const o = obj(v, `resume.certs[${i}]`);
+      return { name: str(o.name, `resume.certs[${i}].name`), state: str(o.state, `resume.certs[${i}].state`) };
+    }),
+    education: arr(r.education, "resume.education").map((v, i) => str(v, `resume.education[${i}]`)),
     stack: arr(r.stack, "resume.stack").map((v, i) => {
       const o = obj(v, `resume.stack[${i}]`);
       if (typeof o.label !== "string") throw new Error(`content.json: resume.stack[${i}].label must be a string`);
@@ -261,6 +292,15 @@ export function validateContent(raw: unknown): Content {
       if (!href.startsWith("https://")) throw new Error(`content.json: contact.links[${i}].href must be https`);
       return { label: str(o.label, `contact.links[${i}].label`), href };
     }),
+    email: (() => {
+      const e = obj(ct.email, "contact.email");
+      const half = (k: "user" | "domain") => {
+        const v = str(e[k], `contact.email.${k}`);
+        if (v.includes("@") || /\s/.test(v)) throw new Error(`content.json: contact.email.${k} is half an address: no @, no spaces`);
+        return v;
+      };
+      return { user: half("user"), domain: half("domain") };
+    })(),
     note: arr(ct.note, "contact.note").map((v, i) => str(v, `contact.note[${i}]`)),
   };
 
@@ -268,6 +308,7 @@ export function validateContent(raw: unknown): Content {
     handle: str(c.handle, "handle"),
     login: str(c.login, "login"),
     version: str(c.version, "version"),
+    intro: (() => { const o = obj(c.intro, "intro"); return { line: str(o.line, "intro.line"), title: str(o.title, "intro.title") }; })(),
     prompt: { user: str(prompt.user, "prompt.user"), host: str(prompt.host, "prompt.host") },
     panel: { uptime: str(panel.uptime, "panel.uptime") },
     boot,

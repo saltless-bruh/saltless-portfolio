@@ -39,6 +39,17 @@ if (cfg.active === "napping" && io && cfg.napping) {
     if (e.altKey || e.ctrlKey || e.metaKey) return;
     if (e.key === "q" || e.key === "Escape") { e.preventDefault(); window.location.assign("/"); }
   });
+  // The email is joined only here, on a click, so the page never holds it whole (contactRows).
+  document.addEventListener("click", (e) => {
+    const b = (e.target as Element | null)?.closest<HTMLElement>("[data-mail-user]");
+    if (!b) return;
+    const addr = `${b.dataset.mailUser}@${b.dataset.mailDomain}`;
+    const a = document.createElement("a");
+    a.href = `mailto:${addr}`;
+    a.textContent = addr;
+    b.replaceWith(a);
+    a.focus();
+  });
 } else {
   bootShell(io);
 }

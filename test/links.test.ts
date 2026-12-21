@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { renderRowsHtml } from "../src/rows.ts";
+import { shellHtml } from "../src/html.ts";
 import { loadContent } from "../src/content.ts";
 import { resumeRows, contactRows } from "../src/screens.ts";
 
@@ -43,17 +44,16 @@ test("a run with a cmd is a link to its page when it has one, and a button when 
 
 test("the shell runs a clicked [data-cmd] as if it were typed, before the link check lets an <a> go", () => {
   const src = readFileSync(new URL("../src/client/shell.ts", import.meta.url), "utf8");
-  const handler = src.indexOf('document.addEventListener("click"');
+  const handler = src.lastIndexOf('document.addEventListener("click"', src.indexOf("#log [data-cmd]"));
   const body = src.slice(handler, src.indexOf("\n});", handler));
   const cmd = body.indexOf("[data-cmd]"), link = body.indexOf('closest("a');
   assert.ok(cmd > 0 && link > 0 && cmd < link, "a help entry that is an <a> would just navigate, skipping the echo");
   assert.match(body, /apply\(run\(/);
 });
 
-test("the built help, the one the boot types, carries the clickable entries", async () => {
-  const { build } = await import("../src/build.ts");
-  await build();
-  const html = readFileSync(new URL("../dist/index.html", import.meta.url), "utf8");
+test("the built help, the one the boot types, carries the clickable entries", () => {
+  // In memory: a build() here would empty dist/ under the other test files running in parallel.
+  const html = shellHtml(loadContent(), "", { dir: true, kids: {} });
   assert.ok(html.includes(`<a href="/resume" data-cmd="resume">resume</a>`));
   assert.ok(html.includes(`data-cmd="ls ops"`));
 });

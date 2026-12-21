@@ -223,9 +223,9 @@ ${mascotCss()}
 
 a { color: var(--accent) }
 /* A help entry with no page of its own is a button that looks like the text around it. */
-button[data-cmd] { all: unset; cursor: pointer }
+button[data-cmd], button[data-mail-user] { all: unset; cursor: pointer }
 a[data-cmd] { text-decoration: none }
-[data-cmd]:hover, [data-cmd]:focus-visible { text-decoration: underline; text-underline-offset: 3px }
+[data-cmd]:hover, [data-cmd]:focus-visible, [data-mail-user]:hover, [data-mail-user]:focus-visible { text-decoration: underline; text-underline-offset: 3px }
 .max { max-width: ${maxContentPx(COLS_WIDE).toFixed(0)}px }
 `.trim();
 }

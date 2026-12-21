@@ -36,11 +36,45 @@ function panel(title: string, body: Row[]): Row[] {
   return [line(top, "muted"), ...wrapped, line(bottom, "muted")];
 }
 
-/** The résumé. One screen, and everything on it is a fact the repository already holds. */
+/**
+ * The résumé. One screen, in the order a recruiter reads: who, what they did, what they built, what
+ * proves it, then the tools. Everything on it comes from the owner's own CVs or the repository.
+ */
 export function resumeRows(c: Content): Row[] {
   const r = c.resume;
   const rows: Row[] = [line("resume", "accent-bold"), blank()];
-  for (const l of r.role) rows.push(line(l));
+  for (const l of r.role) rows.push(l ? line(l) : blank());
+
+  rows.push(blank(), line("experience", "accent"));
+  for (const job of r.experience) {
+    rows.push(line(job.role, "text", 2), line(`${job.org} · ${job.dates}`, "muted", 4));
+    for (const d of job.did) rows.push({ runs: [{ col: 4, text: "-", style: "muted" }, { col: 6, text: d }] });
+    rows.push(blank());
+  }
+  rows.pop();
+
+  rows.push(blank(), line("projects", "accent"));
+  for (const lane of r.lanes) {
+    rows.push(line(lane.label, "muted", 2));
+    // Name and blurb stack rather than sharing a line. A blurb set beside the longest repo name
+    // starts past column 30 and runs to 90, which no terminal shows and 40 columns cannot wrap
+    // without tearing the name off its description.
+    for (const repo of lane.repos) {
+      rows.push({ runs: [{ col: 4, text: repo.name, style: "text", href: `https://${c.napping.repoBase}${repo.name}` }] });
+      rows.push(line(repo.blurb, "muted", 6));
+    }
+    rows.push(blank());
+  }
+  rows.pop();
+
+  rows.push(blank(), line("honors", "accent"));
+  for (const h of r.honors) rows.push({ runs: [{ col: 2, text: h.text, style: "text", ...(h.href ? { href: h.href } : {}) }] });
+
+  rows.push(blank(), line("certs", "accent"));
+  const certPad = Math.max(...r.certs.map((x) => x.name.length)) + 2;
+  // The state is a row's last run, so at 40 columns it wraps instead of leaving the screen.
+  for (const x of r.certs) rows.push({ runs: [{ col: 2, text: x.name }, { col: 2 + certPad, text: x.state, style: "muted" }] });
+
   rows.push(blank(), line("stack", "accent"));
   const pad = Math.max(...r.stack.map((s) => s.label.length)) + 2;
   for (const s of r.stack) {
@@ -49,19 +83,10 @@ export function resumeRows(c: Content): Row[] {
       { col: 2 + pad, text: s.items.join("  ") },
     ] });
   }
-  rows.push(blank(), line("projects", "accent"));
-  for (const lane of r.lanes) {
-    rows.push(line(lane.label, "muted", 2));
-    // Name and blurb stack rather than sharing a line. A blurb set beside the longest repo name
-    // starts past column 30 and runs to 90, which no terminal shows and 40 columns cannot wrap
-    // without tearing the name off its description.
-    for (const repo of lane.repos) {
-      rows.push(line(repo.name, "text", 4));
-      rows.push(line(repo.blurb, "muted", 6));
-    }
-    rows.push(blank());
-  }
-  rows.pop();
+
+  rows.push(blank(), line("education", "accent"));
+  for (const e of r.education) rows.push(line(e, "text", 2));
+
   rows.push(blank(), line("links", "accent"));
   for (const l of r.links) rows.push({ runs: [
     { col: 2, text: l.label, style: "muted" },
@@ -101,14 +126,18 @@ export function privacyRows(c: Content): Row[] {
   return rows;
 }
 
-/** The funnel's end. Thin today because the domain does not exist yet, and saying so is the point. */
+/** The funnel's end: every way to reach the owner, the email behind one click (see ContactContent). */
 export function contactRows(c: Content): Row[] {
   const rows: Row[] = [line("contact", "accent-bold"), blank()];
-  const pad = Math.max(...c.contact.links.map((l) => l.label.length)) + 4;
+  const pad = Math.max(5, ...c.contact.links.map((l) => l.label.length)) + 4;
+  rows.push({ runs: [
+    { col: 2, text: "email", style: "muted" },
+    { col: 2 + pad, text: "click to show", style: "accent", mail: c.contact.email },
+  ] });
   for (const l of c.contact.links) {
     rows.push({ runs: [
       { col: 2, text: l.label, style: "muted" },
-      { col: 2 + pad, text: l.href, style: "accent", href: l.href },
+      { col: 2 + pad, text: l.href.replace(/^https:\/\/(www\.)?/, ""), style: "accent", href: l.href },
     ] });
   }
   rows.push(blank());

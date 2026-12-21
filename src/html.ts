@@ -64,7 +64,7 @@ function doc(c: Content, font: string, title: string, bodyHtml: string, cfg: str
 <meta name="viewport" content="width=device-width, initial-scale=1">
 ${THEME_GATE}
 ${head}<title>${esc(title)}</title>
-<meta name="description" content="offensive security and agentic AI systems. the shell is the router.">
+<meta name="description" content="${esc(c.intro.line)}">
 <style>${css(font)}</style>
 <body>
 <div class="screen">
@@ -219,7 +219,7 @@ ${prompt}
   <label class="io" for="io">command</label>
   <input class="io" id="io" autocomplete="off" autocapitalize="off" autocorrect="off"
          spellcheck="false" enterkeyhint="go" aria-describedby="hint">`;
-  return doc(c, fontWoff2Base64, c.handle, body, config(c, null, fs, s.prompt), `${ROOM_GATE}\n${BOOT_GATE}\n<style>${bootCss(s)}</style>\n`);
+  return doc(c, fontWoff2Base64, `${c.handle} \u00b7 ${c.intro.title}`, body, config(c, null, fs, s.prompt), `${ROOM_GATE}\n${BOOT_GATE}\n<style>${bootCss(s)}</style>\n`);
 }
 
 
