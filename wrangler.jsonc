@@ -1,8 +1,8 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  // Served at lazie.<account subdomain>.workers.dev. Assets only for now: no `main` until the
+  // Served at portfolio.lazie.workers.dev (worker "portfolio", account subdomain "lazie"). Assets only for now: no `main` until the
   // telemetry Worker exists (ADR 0002). Static asset requests are free and unlimited.
-  "name": "lazie",
+  "name": "portfolio",
   "compatibility_date": "2026-11-21",
   "assets": {
     "directory": "./dist",
