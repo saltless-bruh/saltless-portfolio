@@ -53,6 +53,8 @@ export type Style = "text" | "muted" | "accent" | "warning" | "error" | "bold" |
 export type Run = {
   col: number; text: string; style?: Style; cls?: string;
   textOnly?: true; drawOnly?: true; layer?: string; piece?: string;
+  /** The HTML face wraps the text in a real link; the picture has nowhere to click, so it ignores it. */
+  href?: string;
 };
 export type Row = { runs: Run[]; cls?: string };
 
@@ -158,7 +160,8 @@ export function renderRowsHtml(rows: Row[]): string {
         .sort((a, b) => a.col - b.col)
         .map((r) => {
           const cls = [r.style ?? "text", r.cls].filter(Boolean).join(" ");
-          return `<span class="${cls}" style="--c:${r.col}">${esc(r.text)}</span>`;
+          const text = r.href ? `<a href="${esc(r.href)}">${esc(r.text)}</a>` : esc(r.text);
+          return `<span class="${cls}" style="--c:${r.col}">${text}</span>`;
         })
         .join("");
       return `<div class="${["row", row.cls].filter(Boolean).join(" ")}">${spans}</div>`;

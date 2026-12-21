@@ -304,8 +304,12 @@ export function bootAgent(cfg: Cfg, io: HTMLInputElement): void {
     }
     // A tapped menu entry runs, which is the only way to pick one without arrow keys.
     const item = target?.closest<HTMLElement>("#menu .item");
-    if (item?.dataset.cmd) { e.preventDefault(); io.value = item.dataset.cmd; submit(); focus(); return; }
-    if (target?.closest("a")) return;
+    if (item?.dataset.cmd) { e.preventDefault(); io.value = item.dataset.cmd; submit(); }
+  });
+  // Focus on click, after the browser's own mousedown focus step: on pointerdown that step moved
+  // focus to <body> and the next keys typed were lost.
+  document.addEventListener("click", (e) => {
+    if ((e.target as Element | null)?.closest("a")) return;
     if (!window.getSelection()?.toString()) focus();
   });
 

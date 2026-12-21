@@ -65,7 +65,7 @@ export function resumeRows(c: Content): Row[] {
   rows.push(blank(), line("links", "accent"));
   for (const l of r.links) rows.push({ runs: [
     { col: 2, text: l.label, style: "muted" },
-    { col: 12, text: l.href, style: "text", cls: `lk:${l.href}` },
+    { col: 12, text: l.href, style: "text", href: l.href },
   ] });
   return rows;
 }
@@ -108,7 +108,7 @@ export function contactRows(c: Content): Row[] {
   for (const l of c.contact.links) {
     rows.push({ runs: [
       { col: 2, text: l.label, style: "muted" },
-      { col: 2 + pad, text: l.href, style: "accent", cls: "lk" },
+      { col: 2 + pad, text: l.href, style: "accent", href: l.href },
     ] });
   }
   rows.push(blank());

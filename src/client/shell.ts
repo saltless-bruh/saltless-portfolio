@@ -206,9 +206,10 @@ io.addEventListener("keydown", (e) => {
 const focus = () => { io.focus({ preventScroll: true }); term.dataset.focus = "on"; };
 io.addEventListener("blur", () => { term.dataset.focus = "off"; });
 io.addEventListener("focus", () => { term.dataset.focus = "on"; });
-document.addEventListener("pointerdown", (e) => {
+document.addEventListener("click", (e) => {
   // Let a real selection or a link win; anything else means the visitor wants the prompt. The room
-  // is not the prompt: while it covers the window, a click there is the room's.
+  // is not the prompt: while it covers the window, a click there is the room's. It runs on click,
+  // after the browser's own mousedown focus step: on pointerdown that step moved focus to <body>.
   if ((e.target as Element)?.closest("a, #room") || document.documentElement.classList.contains("room")) return;
   if (!window.getSelection()?.toString()) focus();
 });
