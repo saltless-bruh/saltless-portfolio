@@ -33,3 +33,27 @@ for (const file of ["shell.ts", "agent.ts"]) {
     assert.match(src.slice(reg, reg + 30), /addEventListener\("click"/);
   });
 }
+
+test("a run with a cmd is a link to its page when it has one, and a button when it has none", () => {
+  assert.equal(renderRowsHtml([{ runs: [{ col: 0, text: "resume", style: "accent", cmd: "resume", href: "/resume" }] }]),
+    `<div class="row"><span class="accent" style="--c:0"><a href="/resume" data-cmd="resume">resume</a></span></div>`);
+  assert.equal(renderRowsHtml([{ runs: [{ col: 0, text: "ls", cmd: "ls \"x\"" }] }]),
+    `<div class="row"><span class="text" style="--c:0"><button type="button" data-cmd="ls &quot;x&quot;">ls</button></span></div>`);
+});
+
+test("the shell runs a clicked [data-cmd] as if it were typed, before the link check lets an <a> go", () => {
+  const src = readFileSync(new URL("../src/client/shell.ts", import.meta.url), "utf8");
+  const handler = src.indexOf('document.addEventListener("click"');
+  const body = src.slice(handler, src.indexOf("\n});", handler));
+  const cmd = body.indexOf("[data-cmd]"), link = body.indexOf('closest("a');
+  assert.ok(cmd > 0 && link > 0 && cmd < link, "a help entry that is an <a> would just navigate, skipping the echo");
+  assert.match(body, /apply\(run\(/);
+});
+
+test("the built help, the one the boot types, carries the clickable entries", async () => {
+  const { build } = await import("../src/build.ts");
+  await build();
+  const html = readFileSync(new URL("../dist/index.html", import.meta.url), "utf8");
+  assert.ok(html.includes(`<a href="/resume" data-cmd="resume">resume</a>`));
+  assert.ok(html.includes(`data-cmd="ls ops"`));
+});

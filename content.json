@@ -318,6 +318,7 @@
   "emptyDir": "(empty. being collected.)",
   "filesHelp": {
     "cmd": "ls · cd · cat",
-    "blurb": "the offense work, as files. start with: cd ops"
+    "blurb": "the offense work, as files. start with: cd ops",
+    "run": "ls ops"
   }
 }

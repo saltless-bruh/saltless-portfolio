@@ -210,7 +210,19 @@ document.addEventListener("click", (e) => {
   // Let a real selection or a link win; anything else means the visitor wants the prompt. The room
   // is not the prompt: while it covers the window, a click there is the room's. It runs on click,
   // after the browser's own mousedown focus step: on pointerdown that step moved focus to <body>.
-  if ((e.target as Element)?.closest("a, #room") || document.documentElement.classList.contains("room")) return;
+  if (document.documentElement.classList.contains("room")) return;
+  // A clicked help entry runs as if typed, so the transcript shows the command. A modified click on
+  // a link (new tab, say) is left to the browser.
+  const entry = (e.target as Element)?.closest<HTMLElement>("#log [data-cmd]");
+  if (entry && !(e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) && !correcting) {
+    e.preventDefault();
+    io.value = entry.dataset.cmd!;
+    record(io.value);
+    apply(run(io.value, cfg, cwd));
+    focus();
+    return;
+  }
+  if ((e.target as Element)?.closest("a, #room")) return;
   if (!window.getSelection()?.toString()) focus();
 });
 

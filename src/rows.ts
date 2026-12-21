@@ -55,6 +55,8 @@ export type Run = {
   textOnly?: true; drawOnly?: true; layer?: string; piece?: string;
   /** The HTML face wraps the text in a real link; the picture has nowhere to click, so it ignores it. */
   href?: string;
+  /** A command the shell runs when the run is clicked, as if typed. With `href`, plain clicks run it and others follow the link. */
+  cmd?: string;
 };
 export type Row = { runs: Run[]; cls?: string };
 
@@ -160,7 +162,9 @@ export function renderRowsHtml(rows: Row[]): string {
         .sort((a, b) => a.col - b.col)
         .map((r) => {
           const cls = [r.style ?? "text", r.cls].filter(Boolean).join(" ");
-          const text = r.href ? `<a href="${esc(r.href)}">${esc(r.text)}</a>` : esc(r.text);
+          const cmd = r.cmd === undefined ? "" : ` data-cmd="${esc(r.cmd)}"`;
+          const text = r.href ? `<a href="${esc(r.href)}"${cmd}>${esc(r.text)}</a>`
+            : cmd ? `<button type="button"${cmd}>${esc(r.text)}</button>` : esc(r.text);
           return `<span class="${cls}" style="--c:${r.col}">${text}</span>`;
         })
         .join("");

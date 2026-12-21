@@ -14,7 +14,7 @@ export type Cfg = {
   fs: Node;
   emptyNote: string;
   /** The line `help` adds for the file commands, so visitors find ops/. */
-  filesHelp: { cmd: string; blurb: string };
+  filesHelp: { cmd: string; blurb: string; run: string };
   /** The prompt's own path for the file system's top, `~/<login>`. */
   home: string;
   /** True on `/` when the room is there to go back to (a wide screen): `exit` then zooms out. */
@@ -84,7 +84,9 @@ export function run(input: string, cfg: Cfg, cwd: string[] = []): Outcome {
   if (word === "exit" && cfg.room) return { kind: "room" };
   if (word === "exit" || word === "q") return { kind: "nothing" };
   if (word === "help" || word === "-h" || word === "--help" || word === "?") {
-    const entries = [...cfg.screens, cfg.filesHelp];
+    // Each entry is clickable: a screen runs its own command (and is a link to its page without
+    // the script); the files entry names three commands, so it runs the one its content picks.
+    const entries = [...cfg.screens.map((s) => ({ ...s, run: s.cmd, href: `/${s.cmd}` })), { ...cfg.filesHelp, href: undefined }];
     const pad = Math.max(...entries.map((s) => s.cmd.length)) + 2;
     return {
       kind: "rows",
@@ -92,7 +94,7 @@ export function run(input: string, cfg: Cfg, cwd: string[] = []): Outcome {
       rows: [
         ...entries.map((s) => ({
           runs: [
-            { col: 0, text: s.cmd, style: "accent" as const },
+            { col: 0, text: s.cmd, style: "accent" as const, cmd: s.run, ...(s.href ? { href: s.href } : {}) },
             { col: pad, text: s.blurb, style: "muted" as const },
           ],
         })),

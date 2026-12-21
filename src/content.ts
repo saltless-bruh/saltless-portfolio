@@ -61,7 +61,8 @@ export type Content = {
   resume: Resume;
   /** What `ls` says about an empty folder in ops/. */
   emptyDir: string;
-  filesHelp: { cmd: string; blurb: string };
+  /** `run` is what a click on the entry runs: it names three commands, so it needs one to stand for them. */
+  filesHelp: { cmd: string; blurb: string; run: string };
   napping: NappingContent;
   privacy: Section[];
   contact: ContactContent;
@@ -278,7 +279,7 @@ export function validateContent(raw: unknown): Content {
     sudo,
     resume,
     emptyDir: str(c.emptyDir, "emptyDir"),
-    filesHelp: (() => { const o = obj(c.filesHelp, "filesHelp"); return { cmd: str(o.cmd, "filesHelp.cmd"), blurb: str(o.blurb, "filesHelp.blurb") }; })(),
+    filesHelp: (() => { const o = obj(c.filesHelp, "filesHelp"); return { cmd: str(o.cmd, "filesHelp.cmd"), blurb: str(o.blurb, "filesHelp.blurb"), run: str(o.run, "filesHelp.run") }; })(),
     napping,
     privacy,
     contact,

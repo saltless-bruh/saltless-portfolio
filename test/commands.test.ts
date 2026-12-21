@@ -14,7 +14,7 @@ const fs: Node = { dir: true, kids: { ops: { dir: true, kids: {
 const cfg: Cfg = {
   screens: [{ cmd: "resume", blurb: "" }], notFound: "too lazy", sudo: ["no", "shame"], hint: "", back: "q / Esc · back", inputCol: 4,
   fs, emptyNote: "(empty. writeups are being collected.)", home: "~/saltless-bruh",
-  filesHelp: { cmd: "ls · cd · cat", blurb: "the offense work, as files. start with: cd ops" },
+  filesHelp: { cmd: "ls · cd · cat", blurb: "the offense work, as files. start with: cd ops", run: "ls ops" },
 };
 const text = (o: Outcome): string => (o.kind === "rows" ? o.rows.map((r) => r.runs.map((x) => x.text).join(" ")).join("\n") : "");
 
@@ -112,4 +112,13 @@ test("exit goes back out to the room on /, where there is one; elsewhere it does
   assert.deepEqual(run("exit", { ...cfg, room: true }), { kind: "room" });
   assert.deepEqual(run("exit", cfg), { kind: "nothing" });
   assert.deepEqual(run("q", { ...cfg, room: true }), { kind: "nothing" }, "q stays what it was");
+});
+
+test("every help entry can be clicked: a screen is a link that runs its command, the files entry runs filesHelp.run", () => {
+  const out = run("help", cfg);
+  assert.equal(out.kind, "rows");
+  if (out.kind !== "rows") return;
+  const first = (cmd: string) => out.rows.flatMap((r) => r.runs).find((r) => r.text === cmd);
+  assert.deepEqual([first("resume")?.cmd, first("resume")?.href], ["resume", "/resume"]);
+  assert.deepEqual([first("ls · cd · cat")?.cmd, first("ls · cd · cat")?.href], ["ls ops", undefined]);
 });
