@@ -309,6 +309,9 @@ export function bootAgent(cfg: Cfg, io: HTMLInputElement): void {
   // Focus on click, after the browser's own mousedown focus step: on pointerdown that step moved
   // focus to <body> and the next keys typed were lost.
   document.addEventListener("click", (e) => {
+    // A listed name in the log runs as if typed. Not while the agent is answering: that would cut it off.
+    const entry = (e.target as Element | null)?.closest<HTMLElement>("#log [data-cmd]");
+    if (entry && !working && !panel) { setLine(entry.dataset.cmd!); submit(); focus(); return; }
     if ((e.target as Element | null)?.closest("a")) return;
     if (!window.getSelection()?.toString()) focus();
   });

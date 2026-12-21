@@ -2,7 +2,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { loadContent } from "../src/content.ts";
 import { nappingCfg } from "../src/screens.ts";
-import { deflect, normalize, slashMenu, statusRight, SPINNER, workingRuns } from "../src/napping.ts";
+import { deflect, exchangeRows, normalize, slashMenu, statusRight, SPINNER, workingRuns } from "../src/napping.ts";
+import { readFileSync } from "node:fs";
 
 /** Dice for the random escape: one that never rolls it, one that always does. */
 const NEVER = () => 0.999;
@@ -145,4 +146,25 @@ test("every project has a scripted talk, built from its README, ending with wher
     assert.match(t.html, /<pre>/, `${cmd}: has a diagram`);
     assert.match(t.html, /<blockquote>/, `${cmd}: ends with an in-short block`);
   }
+});
+
+test("a listed name can be clicked: /help's commands and a group's projects run as if typed", () => {
+  const cmds = (typed: string) => exchangeRows(cfg, typed).flatMap((r) => r.runs).filter((r) => r.cmd).map((r) => [r.text, r.cmd]);
+  assert.deepEqual(cmds("/agent-infra").slice(0, 2), [["saltcode", "/agent-infra saltcode"], ["memory-system", "/agent-infra memory-system"]]);
+  const help = cmds("/help");
+  assert.ok(help.some(([t, c]) => t === "/agent-infra" && c === "/agent-infra"));
+  assert.ok(help.some(([t, c]) => t === "/effort" && c === "/effort"), "/effort has no output but is a command");
+  // The hint line and a repo's own answer name nothing runnable.
+  assert.equal(cmds("/agent-infra").length, cfg.output["/agent-infra"]!.length - 1);
+  assert.deepEqual(cmds("/agent-infra saltcode"), []);
+  // The line still reads the same: the name and the rest sit where the whole line did.
+  const line = exchangeRows(cfg, "/agent-infra").find((r) => r.runs.some((x) => x.text === "saltcode"))!.runs.filter((r) => r.col >= 2);
+  assert.equal(line.map((r) => r.text).join(""), cfg.output["/agent-infra"]![0]);
+  assert.equal(line[1]!.col, 2 + "saltcode".length);
+});
+
+test("napping runs a clicked [data-cmd] in its log as if typed, unless the agent is busy", () => {
+  const src = readFileSync(new URL("../src/client/agent.ts", import.meta.url), "utf8");
+  assert.match(src, /closest<HTMLElement>\("#log \[data-cmd\]"\)/);
+  assert.match(src, /if \(entry && !working/);
 });

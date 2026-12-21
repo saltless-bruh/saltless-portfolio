@@ -137,10 +137,22 @@ export function exchangeRows(c: NappingCfg, typed: string, cls?: string): Row[] 
   body.forEach((text, i) => {
     rows.push({ cls, runs: [
       ...(i === 0 ? [{ col: 0, text: RESULT, style: "muted" as const }] : []),
-      { col: 2, text },
+      ...lineRuns(c, key, text),
     ] });
   });
   return rows;
+}
+
+/**
+ * A listed line whose first word the agent knows is clickable: `/help` lists commands, a group lists
+ * projects that run as `group name`. Split there, the line reads exactly as before.
+ */
+function lineRuns(c: NappingCfg, key: string, text: string): Run[] {
+  const word = /^\S+/.exec(text)?.[0];
+  const cmd = word && (word.startsWith("/") ? word : `${key} ${word}`);
+  const known = cmd && (cmd in c.output || cmd in c.talks || c.commands.some((x) => x.cmd === cmd));
+  if (!word || !known || cmd === key) return [{ col: 2, text }];
+  return [{ col: 2, text: word, cmd }, { col: 2 + [...word].length, text: text.slice(word.length) }];
 }
 
 export type Deflection = { call?: string; result: string; style: Row["runs"][number]["style"] };
