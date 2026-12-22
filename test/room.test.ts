@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, renameSync } from "node:fs";
-import { SCENE, SCREENS, LOOP, screenMatrix, ROOM_ASSETS, type Screen, type Pt } from "../src/room.ts";
+import { SCENE, SCREENS, LOOP, screenMatrix, screenBox, ROOM_ASSETS, type Screen, type Pt } from "../src/room.ts";
 import { loadContent } from "../src/content.ts";
 import geom from "../art/room/geom.json" with { type: "json" };
 
@@ -102,8 +102,15 @@ test("the monitors are labelled buttons, placed where the scene draws them", asy
   for (const [which, label] of [["main", c.room.wake], ["side", c.room.napping]] as const) {
     const b = new RegExp(`<button class="room-mon" data-mon="${which}" aria-label="${label}" style="([^"]+)"`).exec(html);
     assert.ok(b, `${which} button`);
-    const m = MONITORS[which];
-    for (const part of [`left:calc(${m.x}/320*100%)`, `top:calc(${m.y}/180*100%)`, `width:calc(${m.w}/320*100%)`, `height:calc(${m.h}/180*100%)`]) assert.ok(b![1]!.includes(part), `${which}: ${part}`);
+    const m = screenBox(SCREENS[which]);
+    for (const part of [`left:calc(${m.x}/${SCENE.w}*100%)`, `top:calc(${m.y}/${SCENE.h}*100%)`, `width:calc(${m.w}/${SCENE.w}*100%)`, `height:calc(${m.h}/${SCENE.h}*100%)`]) assert.ok(b![1]!.includes(part), `${which}: ${part}`);
+    const clip = /clip-path:polygon\(([^)]+)\)/.exec(b![1]!);
+    assert.ok(clip, `${which}: clipped to the slanted screen`);
+    const pts = clip![1]!.split(",").map((p) => p.trim().split(/\s+/).map(parseFloat));
+    assert.equal(pts.length, 4, `${which}: four corners`);
+    const s = SCREENS[which];
+    for (const [k, [x, y]] of [s.tl, s.tr, s.br, s.bl].entries())
+      assert.ok(Math.abs(pts[k]![0]! - ((x - m.x) / m.w) * 100) < 0.01 && Math.abs(pts[k]![1]! - ((y - m.y) / m.h) * 100) < 0.01, `${which}: corner ${k} in % of its box`);
   }
   assert.ok(html.includes(c.room.hint), "the hint is on the page");
 });
@@ -112,7 +119,7 @@ test("review focus 5: the scene has fixed dimensions, loads first, and is descri
   const { shellHtml } = await import("../src/html.ts");
   const c = loadContent();
   const img = /<img class="room-scene"[^>]*>/.exec(shellHtml(c, "", { dir: true, kids: {} }))![0];
-  for (const attr of ['src="/room/scene.png"', 'width="320"', 'height="180"', 'fetchpriority="high"', `alt="${c.room.alt}"`]) assert.ok(img.includes(attr), attr);
+  for (const attr of ['src="/room/scene.png"', 'width="192"', 'height="160"', 'fetchpriority="high"', `alt="${c.room.alt}"`]) assert.ok(img.includes(attr), attr);
 });
 
 test("the overlay is only for wide screens; pixels stay crisp; the layer is dark while the scene loads", async () => {
@@ -123,7 +130,7 @@ test("the overlay is only for wide screens; pixels stay crisp; the layer is dark
   assert.match(wide![1]!, /html\.room \.room-layer \{[^}]*position: fixed/);
   assert.match(wide![1]!, /html\.entered \.room-layer \{[^}]*display: none/);
   assert.doesNotMatch(s.replace(wide![0], ""), /html\.room \.room-layer \{[^}]*position: fixed/, "no overlay outside the wide block");
-  assert.match(s, /\.room-scene, #room-fx \{[^}]*image-rendering: pixelated/);
+  assert.match(s, /\.room-scene, \.room-loop \{[^}]*image-rendering: pixelated/);
   assert.match(s, /\.room-layer \{[^}]*background: #1e2326/);
 });
 
@@ -208,4 +215,17 @@ test("review fix: coming Back from napping resets a room left mid-zoom (back/for
   const { readFileSync } = await import("node:fs");
   const src = readFileSync(new URL("../src/client/room.ts", import.meta.url), "utf8");
   assert.match(src, /addEventListener\("pageshow"/, "the client listens for a restored page");
+});
+
+test("the loop steps on one clock, sits apart from the scene, and stops for reduced motion", async () => {
+  const { css } = await import("../src/css.ts");
+  const { shellHtml } = await import("../src/html.ts");
+  const s = css(""), html = shellHtml(loadContent(), "", { dir: true, kids: {} });
+  assert.match(s, /\.room-loop \{[^}]*background: url\(\/room\/loop\.png\) 0 0 \/ 2400% 100% no-repeat/);
+  assert.match(s, /\.room-loop \{[^}]*animation: room-loop 6s steps\(24\) infinite/);
+  assert.match(s, /@keyframes room-loop \{ to \{ background-position: 104\.347826% 0 \} \}/, "24 steps of 1/23 land on whole frames");
+  assert.match(s, /@media \(prefers-reduced-motion: reduce\) \{[^@]*\.room-loop \{ animation: none \}/);
+  assert.doesNotMatch(html, /room-fx|<canvas/, "the canvas is gone");
+  assert.match(html, /<img class="room-scene"[^>]*>\s*<div class="room-loop" aria-hidden="true"><\/div>/, "the loop is a sibling: if it fails to load the still scene still shows");
+  assert.match(s, new RegExp(`\\.room-frame \\{[^}]*aspect-ratio: ${SCENE.w} / ${SCENE.h}`));
 });

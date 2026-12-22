@@ -3,6 +3,7 @@ import { gridCss, GUTTER_PX, maxContentPx, COLS_WIDE } from "./grid.ts";
 
 import { bandedFill, RAMP } from "./wordmark.ts";
 import { mascotCss, MASCOT_COLS } from "./mascot.ts";
+import { SCENE, LOOP } from "./room.ts";
 
 const themeVars = (theme: "dark" | "light"): string => {
   const p = PALETTES[theme];
@@ -146,8 +147,13 @@ pre, code, kbd, samp { font-family: inherit; font-size: 1em }
 /* The room (/ only). By default a banner above the shell: phones, tall windows, no JavaScript. The
    scene is pixel art at 320x180, scaled up without smoothing; the layer is dark until it loads. */
 .room-layer { background: #1e2326; margin: 0 0 var(--cell-h) }
-.room-frame { position: relative; width: 100%; max-width: calc(50vh * 16 / 9); aspect-ratio: 16 / 9; margin: 0 auto }
-.room-scene, #room-fx { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated }
+.room-frame { position: relative; width: 100%; max-width: calc(50vh * ${SCENE.w} / ${SCENE.h}); aspect-ratio: ${SCENE.w} / ${SCENE.h}; margin: 0 auto }
+.room-scene, .room-loop { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated }
+/* The loop: one sheet of ${LOOP.steps} overlay steps (only the pixels that move), stepped on one clock. Step k sits at
+   k/(steps-1) of the way along, so ${LOOP.steps} steps of the keyframe land exactly on whole frames. */
+.room-loop { background: url(/room/loop.png) 0 0 / ${LOOP.steps * 100}% 100% no-repeat; animation: room-loop ${LOOP.steps * LOOP.stepMs / 1000}s steps(${LOOP.steps}) infinite }
+@keyframes room-loop { to { background-position: ${+((LOOP.steps / (LOOP.steps - 1)) * 100).toFixed(6)}% 0 } }
+@media (prefers-reduced-motion: reduce) { .room-loop { animation: none } }
 .room-mon { position: absolute; padding: 0; border: 0; background: transparent; cursor: pointer }
 .room-mon:focus-visible { outline: 2px solid #83c092; outline-offset: 2px }
 /* The hint names a click and a key, which only the overlay has: hidden on the banner and without JS. */
@@ -157,7 +163,7 @@ pre, code, kbd, samp { font-family: inherit; font-size: 1em }
 @media (min-width: 720px) and (min-aspect-ratio: 1/1) {
   html.room { overflow: hidden }
   html.room .room-layer { position: fixed; inset: 0; z-index: 10; display: grid; place-items: center; margin: 0; overflow: hidden }
-  html.room .room-frame { width: min(100vw, 100dvh * 16 / 9); max-width: none; transform-origin: 0 0 }
+  html.room .room-frame { width: min(100vw, 100dvh * ${SCENE.w} / ${SCENE.h}); max-width: none; transform-origin: 0 0 }
   html.room .room-hint { display: block; position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%); padding: 6px 14px; color: #d3c6aa; background: #14191ce6; box-shadow: 3px 3px 0 #0e1214 }
   html.room.zooming .room-frame { transition: transform 900ms cubic-bezier(.7, 0, .2, 1) }
   html.entered .room-layer { display: none }
