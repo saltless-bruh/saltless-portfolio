@@ -247,10 +247,6 @@ if (!document.documentElement.classList.contains("room")) focus();
  * the hint resolving is the machine finishing its boot and handing the prompt over. It runs after
  * first paint, so it cannot cost the budget, and `scramble` returns the end state at once under
  * `prefers-reduced-motion`.
- *
- * PROVISIONAL placement. The effect's real home is a Telemetry value arriving from the Worker,
- * where noise resolving into a number is what actually happened. This moves into the boot timeline
- * when that exists.
  */
 const hint = document.querySelector("#hint span");
 let hinted = false;

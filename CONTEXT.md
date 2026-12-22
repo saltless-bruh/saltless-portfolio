@@ -42,7 +42,7 @@ _Avoid_: prompt line, caret, input line, cursor
 
 **Panel**:
 The persona readout printed under the Wordmark as part of the MOTD, in the shape `fastfetch` prints
-with its logo on top: `user: chill`, `host: root`, `uptime: horizontal`, and two Telemetry lines.
+with its logo on top: `user: chill`, `host: root` and `uptime: horizontal`.
 Every value is a state or a joke and none is a machine fact, because real output would publish a
 second identifier and hand out reconnaissance on the operator's own box.
 _Avoid_: fastfetch panel, system info, sysinfo, stats
@@ -67,11 +67,6 @@ What the Agent answers when input is not one of its commands. It stays in charac
 erroring the way a shell does, which is what keeps the two REPLs sounding like two programs.
 _Avoid_: fallback, error, 404, easter egg
 
-**Miss**:
-An unrecognised Command, recorded as the only thing the site collects about a visitor, so that what
-people reach for can decide what gets built next.
-_Avoid_: error, 404, analytics, event
-
 ### Content
 
 **Finding**:
@@ -85,6 +80,6 @@ arrival, so that an empty table means something instead of apologising for itsel
 _Avoid_: alert, notification, finding, incident
 
 **Telemetry**:
-Coarse, derived measurements the operator's own machine pushes out on a fixed cadence. Never a value
-that identifies the machine, and never an instantaneous one.
+The state the rack LEDs are drawn in: `live`, `stale` or `offline`. It is decoration, fixed at
+`live`: no machine reports it, because the plan to push real measurements was dropped (ADR 0002).
 _Avoid_: stats, metrics, monitoring, analytics, live data
