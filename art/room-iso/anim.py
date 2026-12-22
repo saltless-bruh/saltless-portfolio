@@ -203,7 +203,34 @@ for which in ("main", "side"):
     if any(px[3] and px[:3] != hexrgb(TERM) for px in last.getdata()) or first.getbbox():
         raise SystemExit(f"wake check FAILED ({which}): the last frame must be all terminal colour, the first empty")
     print(f"wake check ({which}): {len(wframes)} frames of {ww}x{wh}, ends on {TERM}")
-    wake[which] = {"x": wbox[0], "y": wbox[1], "w": ww, "h": wh, "frames": len(wframes), "frameMs": WAKE_MS, "to": TERM}
+    wake[which] = {"x": wbox[0], "y": wbox[1], "w": ww, "h": wh, "frames": len(wframes), "frameMs": WAKE_MS, "blank": WAKE_STEPS, "to": TERM}
+
+# ---- the glow: a steady 2 px light around each monitor, the cue for where to click (the site shows it
+# only while the room covers the window). It falls only on what is behind the monitor (wall, desk, rack),
+# never on the monitors or on anything in front of them. Hard pixels: a brighter inner ring, a dimmer outer.
+GLOW = [(131, 192, 146, 120), (131, 192, 146, 48)]       # inner, outer: the accent green at two strengths
+meta = json.load(open("items/items.json")); names = [m["name"] for m in meta]
+owner = [[-1] * W for _ in range(H)]
+for k, m in enumerate(meta):
+    im = Image.open(f"items/{m['name']}.png").convert("RGBA"); ip = im.load()
+    for y in range(im.height):
+        for x in range(im.width):
+            if ip[x, y][3]: owner[m["y"] + y][m["x"] + x] = k
+glow = Image.new("RGBA", (W, H)); gp = glow.load()
+monitors = {names.index("monitor-main"), names.index("monitor-side")}
+for mon in sorted(monitors):
+    ring = {(x, y) for y in range(H) for x in range(W) if owner[y][x] == mon}
+    for col in GLOW:
+        grown = {(x + dx, y + dy) for x, y in ring for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1))} - ring
+        for (x, y) in grown:
+            if 0 <= x < W and 0 <= y < H and owner[y][x] < mon and owner[y][x] not in monitors and not gp[x, y][3]:
+                gp[x, y] = col
+        ring |= grown
+glow.save(f"{OUT}/glow.png", optimize=True)
+lit = [px for px in glow.getdata() if px[3]]
+if not lit or any(owner[y][x] in monitors for y in range(H) for x in range(W) if gp[x, y][3]):
+    raise SystemExit("glow check FAILED: the light must exist and never fall on a monitor")
+print(f"glow check: {len(lit)} lit pixels, none on a monitor")
 
 json.dump({"scene": {"w": W, "h": H}, "steps": STEPS, "stepMs": MS, "main": geom["main"], "side": geom["side"],
            "wake": wake},

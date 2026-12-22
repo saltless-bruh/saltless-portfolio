@@ -25,7 +25,7 @@ export function bootRoom(opts: { onEnter: () => void }): { zoomOut: () => void }
     flight = frame.animate(zoomKeyframes(from, to).map((m) => ({ transform: `matrix(${m.join(", ")})` })), { duration: 900, easing: "linear", fill: "forwards" });
     return flight;
   };
-  const land = () => { flight?.cancel(); flight = null; frame.style.transform = ""; root.classList.remove("zooming", "wake-main", "wake-side", "wake-out"); };
+  const land = () => { flight?.cancel(); flight = null; frame.style.transform = ""; root.classList.remove("zooming", "wake-main", "wake-side", "wake-out", "wake-hot"); };
   const aim = (which: "main" | "side"): Matrix => {
     const r = frame.getBoundingClientRect();
     return screenMatrix(SCREENS[which], { left: r.left, top: r.top, width: r.width }, { width: innerWidth, height: innerHeight });
@@ -35,6 +35,8 @@ export function bootRoom(opts: { onEnter: () => void }): { zoomOut: () => void }
     root.classList.remove("wake-out");
     root.classList.add("zooming");
     root.classList.add(`wake-${which}`);   // its lines go out, it turns the colour of the page behind it
+    // a screen the mouse or focus already blanked goes on from blank: its lines do not flash back
+    if (document.querySelector(`#room .room-mon[data-mon=${which}]`)?.matches(":hover, :focus-visible")) root.classList.add("wake-hot");
     fly(IDENTITY, aim(which));
   };
   const remember = (key: string, on: boolean) => { try { if (on) sessionStorage.setItem(key, "1"); else sessionStorage.removeItem(key); } catch { /* the room shows again next time */ } };

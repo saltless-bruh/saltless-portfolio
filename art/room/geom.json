@@ -49,6 +49,7 @@
    "h": 25,
    "frames": 8,
    "frameMs": 80,
+   "blank": 5,
    "to": "#272e33"
   },
   "side": {
@@ -58,6 +59,7 @@
    "h": 21,
    "frames": 8,
    "frameMs": 80,
+   "blank": 5,
    "to": "#272e33"
   }
  }

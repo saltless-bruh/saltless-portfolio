@@ -203,12 +203,31 @@ test("review fix: if the page's script never brings the room to life, the gate t
   assert.ok(classes.has("room"), "a room the client brought to life stays");
 });
 
-test("review fix: the hint only shows on the overlay, in fixed room colours that pass contrast", async () => {
+test("the room's cues are a light and a blank screen; the hint text is for screen readers only", async () => {
   const { css } = await import("../src/css.ts");
-  const s = css("");
+  const { shellHtml } = await import("../src/html.ts");
+  const s = css(""), html = shellHtml(loadContent(), "", { dir: true, kids: {} });
   assert.match(s, /\.room-hint \{[^}]*display: none/, "hidden by default: the banner and no-JS pages cannot use it");
   const wide = /@media \(min-width: 720px\) and \(min-aspect-ratio: 1\/1\) \{([\s\S]*?)\n\}/.exec(s)![1]!;
-  assert.match(wide, /html\.room \.room-hint \{[^}]*display: block[^}]*color: #d3c6aa/);
+  assert.match(wide, /html\.room \.room-hint \{[^}]*display: block[^}]*clip-path: inset\(50%\)/, "on the overlay it is read out, never drawn");
+  assert.doesNotMatch(wide, /html\.room \.room-hint \{[^}]*bottom: 16px/, "no pill at the bottom of the room");
+  // the light: a steady ring round each monitor, drawn by the art, shown only while the room covers the window
+  assert.match(html, /<div class="room-loop"[^>]*><\/div>\s*<div class="room-glow" aria-hidden="true"><\/div>/);
+  assert.match(s, /\.room-glow \{[^}]*background: url\(\/room\/glow\.png\) 0 0 \/ 100% 100% no-repeat[^}]*display: none/);
+  assert.match(wide, /html\.room \.room-glow \{ display: block \}/);
+  assert.doesNotMatch(s, /\.room-glow \{[^}]*animation/, "steady: it never pulses for attention");
+  assert.ok(ROOM_ASSETS.includes("glow.png"));
+  // the blank: a mouse on a monitor, or keyboard focus, takes its lines out (the wake's blank frame)
+  for (const which of ["main", "side"] as const) {
+    const w = WAKE[which], at = +((w.blank / (w.frames - 1)) * 100).toFixed(4);
+    assert.match(s, new RegExp(`\\.room-frame:has\\(\\.room-mon\\[data-mon=${which}\\]:is\\(:hover, :focus-visible\\)\\) \\.room-wake\\[data-mon=${which}\\] \\{ background-position: ${at}% 0 \\}`));
+  }
+  // a click from the blank goes on from the blank: the lines do not flash back
+  const W = WAKE.main;
+  // as specific as the rules that start the wake (their animation shorthand resets the delay), and after them
+  const hot = s.search(new RegExp(`html\\.wake-hot \\.room-wake\\[data-mon\\] \\{ animation-delay: -${W.blank * W.frameMs}ms \\}`));
+  assert.ok(hot > 0, "the blank-start rule matches .room-wake[data-mon]");
+  assert.ok(hot > s.lastIndexOf("html.wake-side .room-wake[data-mon=side]"), "and comes after the rules it must override");
   assert.match(s, /\.room-mon:focus-visible \{[^}]*background: rgb\(131 192 146 \/ \.35\)/, "focus is drawn inside the clip-path, where it can be seen");
   assert.doesNotMatch(s, /\.room-mon:focus-visible \{[^}]*outline: 2px/, "an outline is cut away by the clip-path");
 });
@@ -241,6 +260,8 @@ test("the client draws nothing per frame and zooms with the straightening matrix
   assert.match(src, /frame\.animate\(/, "as one keyframed animation");
   assert.match(src, /classList\.add\(`wake-\$\{which\}`\)/, "the screen flown into wakes on the way in");
   assert.match(src, /classList\.add\("zooming", "wake-out"\)/, "and runs backwards on exit");
+  assert.match(src, /matches\(":hover, :focus-visible"\)/, "a screen already blank goes on from blank");
+  assert.match(src, /classList\.add\("wake-hot"\)/);
 });
 
 test("the zoom flies in a straight line: the screen stays in the window the whole way", () => {
@@ -268,6 +289,7 @@ test("the zoom flies in a straight line: the screen stays in the window the whol
 test("both screens wake into the terminal's own colour before the cut", () => {
   for (const which of ["main", "side"] as const) {
     const w = WAKE[which], b = screenBox(SCREENS[which]);
+    assert.ok(w.blank > 0 && w.blank < w.frames - 1, `${which}: a blank frame between the lines and the colour steps`);
     assert.equal(w.to, PALETTES.dark.bg, `${which}: the last wake frame is the page's own background, so the cut shows no jump`);
     assert.ok(w.frames * w.frameMs <= 820, `${which}: the wake is over before the cut at 820 ms`);
     assert.ok(w.x <= b.x && w.y <= b.y && w.x + w.w >= b.x + b.w && w.y + w.h >= b.y + b.h, `${which}: the wake covers the whole screen`);
@@ -290,9 +312,8 @@ test("each screen's wake layer sits on it, steps on the way in, and the main one
   }
   const M = WAKE.main;
   assert.match(s, new RegExp(`html\\.wake-out \\.room-wake\\[data-mon=main\\] \\{ animation: room-wake ${M.frames * M.frameMs}ms steps\\(${M.frames}, jump-none\\) reverse forwards \\}`));
-  assert.match(html, /<div class="room-loop"[^>]*><\/div>\s*<div class="room-wake"/, "above the loop, so the moving parts go under it");
+  assert.match(html, /<div class="room-loop"[^>]*><\/div>\s*<div class="room-glow"[^>]*><\/div>\s*<div class="room-wake"/, "above the loop and the light, so the moving parts go under it");
   assert.match(s, /\.room-wake \{[^}]*background: 0 0 no-repeat/);
   assert.match(s, /@keyframes room-wake \{ to \{ background-position: 100% 0 \} \}/);
-  assert.match(s, /html\.room\.zooming \.room-hint \{ visibility: hidden \}/, "the hint does not sit on the waking screen");
   assert.doesNotMatch(s, /\.room-frame \{ transition/, "the zoom is the client's keyframed flight, not a CSS transition that curves");
 });

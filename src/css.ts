@@ -156,13 +156,18 @@ pre, code, kbd, samp { font-family: inherit; font-size: 1em }
 @media (prefers-reduced-motion: reduce) { .room-loop { animation: none } }
 /* The wake: while the camera flies into a screen its lines go out and it steps to the page's own
    background, so the cut lands on the same colour. The main one runs backwards on exit. */
+/* The cues, in place of a line of text: a steady light round each monitor (the art's glow.png, shown only
+   while the room covers the window), and a monitor under the mouse or keyboard focus goes blank. */
+.room-glow { position: absolute; inset: 0; background: url(/room/glow.png) 0 0 / 100% 100% no-repeat; image-rendering: pixelated; pointer-events: none; display: none }
 .room-wake { position: absolute; background: 0 0 no-repeat; image-rendering: pixelated; pointer-events: none }
 ${(["main", "side"] as const).map((m) => {
     const w = WAKE[m], run = `room-wake ${w.frames * w.frameMs}ms steps(${w.frames}, jump-none)`;
     return `.room-wake[data-mon=${m}] { background-image: url(/room/wake-${m}.png); background-size: ${w.frames * 100}% 100% }\n`
       + `html.wake-${m} .room-wake[data-mon=${m}] { animation: ${run} forwards }\n`
+      + `.room-frame:has(.room-mon[data-mon=${m}]:is(:hover, :focus-visible)) .room-wake[data-mon=${m}] { background-position: ${+((w.blank / (w.frames - 1)) * 100).toFixed(4)}% 0 }\n`
       + (m === "main" ? `html.wake-out .room-wake[data-mon=main] { animation: ${run} reverse forwards }\n` : "");
-  }).join("")}@keyframes room-wake { to { background-position: 100% 0 } }
+  }).join("")}html.wake-hot .room-wake[data-mon] { animation-delay: -${WAKE.main.blank * WAKE.main.frameMs}ms }
+@keyframes room-wake { to { background-position: 100% 0 } }
 .room-mon { position: absolute; padding: 0; border: 0; background: transparent; cursor: pointer }
 /* Focus is a tint inside the screen: the clip-path that cuts the button to its slant would cut an outline away. */
 .room-mon:focus-visible { outline: none; background: rgb(131 192 146 / .35) }
@@ -174,8 +179,8 @@ ${(["main", "side"] as const).map((m) => {
   html.room { overflow: hidden }
   html.room .room-layer { position: fixed; inset: 0; z-index: 10; display: grid; place-items: center; margin: 0; overflow: hidden }
   html.room .room-frame { width: min(100vw, 100dvh * ${SCENE.w} / ${SCENE.h}); max-width: none; transform-origin: 0 0 }
-  html.room .room-hint { display: block; position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%); padding: 6px 14px; color: #d3c6aa; background: #14191ce6; box-shadow: 3px 3px 0 #0e1214 }
-  html.room.zooming .room-hint { visibility: hidden }
+  html.room .room-hint { display: block; position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap }
+  html.room .room-glow { display: block }
   html.entered .room-layer { display: none }
 }
 /* man's status line, pinned to the bottom in reverse video, the way less draws it. */

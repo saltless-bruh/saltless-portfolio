@@ -30,7 +30,7 @@ export const ROOM_GATE = `<script>try{var d=document.documentElement;if(!matchMe
 
 const pct = (v: number, of: number): string => `calc(${v}/${of}*100%)`;
 
-/** The room: the still scene, the loop layered on it, each screen's wake, the two screens as buttons cut to their slant, and the hint. */
+/** The room: the still scene, the loop layered on it, the light round the monitors, each screen's wake, the two screens as buttons cut to their slant, and the hint. */
 function roomHtml(c: Content): string {
   const mon = (which: "main" | "side", label: string) => {
     const s = SCREENS[which], m = screenBox(s);
@@ -45,6 +45,7 @@ function roomHtml(c: Content): string {
     <div class="room-frame">
       <img class="room-scene" src="/room/scene.png" width="${SCENE.w}" height="${SCENE.h}" fetchpriority="high" alt="${esc(c.room.alt)}">
       <div class="room-loop" aria-hidden="true"></div>
+      <div class="room-glow" aria-hidden="true"></div>
       ${wake("main")}
       ${wake("side")}
       ${mon("main", c.room.wake)}

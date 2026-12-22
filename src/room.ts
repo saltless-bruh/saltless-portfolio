@@ -20,11 +20,12 @@ export const SCREENS: { main: Screen; side: Screen } = { main: geom.main as Scre
  * Each screen's wake: a sheet the art draws (lines out top first, then two hard steps to the page's own
  * background), stepped by CSS while the camera flies in, so the cut shows no jump. Both keep one beat.
  */
-export type Wake = { x: number; y: number; w: number; h: number; frames: number; frameMs: number; to: string };
+/** `blank` is the frame with every line out, before the colour steps: also what a hovered screen shows. */
+export type Wake = { x: number; y: number; w: number; h: number; frames: number; frameMs: number; blank: number; to: string };
 export const WAKE: { main: Wake; side: Wake } = geom.wake;
 
 /** What the build copies from art/room/ to dist/room/. */
-export const ROOM_ASSETS: readonly string[] = ["scene.png", "loop.png", "wake-main.png", "wake-side.png"];
+export const ROOM_ASSETS: readonly string[] = ["scene.png", "loop.png", "glow.png", "wake-main.png", "wake-side.png"];
 
 /** A screen's bounding box, for placing its button. */
 export function screenBox(s: Screen): { x: number; y: number; w: number; h: number } {
