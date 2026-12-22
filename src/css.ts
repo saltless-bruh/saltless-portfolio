@@ -248,10 +248,12 @@ ${(["main", "side"] as const).map((m) => {
 .cell :is(a, button)::after { content: ""; position: absolute; inset: 0 }
 .cell:hover, .cell:focus-within { --line: var(--accent) }
 .cell :is(a, button):focus-visible { outline: none }
-.pager {
-  position: fixed; left: var(--gutter); bottom: calc(var(--cell-h) * .5);
-  background: var(--text); color: var(--bg); text-decoration: none; white-space: pre;
+.pagebar {
+  position: fixed; inset: auto 0 0; padding: calc(var(--cell-h) * .5) var(--gutter);
+  background: var(--bg); border-top: 3px solid var(--border);
 }
+html:has(.pagebar) { scroll-padding-bottom: 4em }
+.pager { background: var(--text); color: var(--bg); text-decoration: none; white-space: pre }
 .pager:hover, .pager:focus-visible { background: var(--accent); outline: none }
 
 /* napping, shaped like an agent CLI. Boxes are drawn the way a terminal UI draws them, one cell of
@@ -335,7 +337,7 @@ a[data-cmd] { text-decoration: none }
   .note { padding: 0; margin-bottom: var(--cell-h); background: none }
   .plate, .plate-words, .plate-more { display: block; padding: 0; margin: 0 }
   .plate-title { position: static; padding: 0; margin-bottom: var(--cell-h); background: none; color: var(--accent) }
-  .pager, .art, .plate-stage, .room-layer, #band, .io, .reader > .row:last-child { display: none !important }
+  .pagebar, .art, .plate-stage, .room-layer, #band, .io, .reader > .row:last-child { display: none !important }
   .print-head { display: block; margin: 0 0 var(--cell-h); font-weight: 700 }
   .row { break-inside: avoid }
   .row:not(:empty) + .row:not(:empty) { break-before: avoid }

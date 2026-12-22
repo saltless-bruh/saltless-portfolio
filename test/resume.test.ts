@@ -108,6 +108,22 @@ test("the résumé is the same plate, and every section after the opening is a b
     ["certs", false], ["stack", false], ["education", false], ["links", false]]);
 });
 
+test("the way back has a strip of its own, so the page scrolls under it and never through its words", () => {
+  for (const cmd of ["resume", "privacy", "contact"] as const) assert.match(screenHtml(c, "", cmd), /<nav class="pagebar"><a class="pager" href="\/">[^<]+<\/a><\/nav>/);
+  const s = css("");
+  assert.match(s, /\.pagebar \{[^}]*position: fixed; inset: auto 0 0;[^}]*background: var\(--bg\)/, "edge to edge, and not see-through");
+  assert.match(s, /html:has\(\.pagebar\) \{ scroll-padding-bottom:/, "a link reached with Tab stops above it");
+});
+
+test("a cert's date comes first, where no phone can break it in two: only the last run of a row wraps", () => {
+  const rows = resumeRows(c);
+  for (const x of c.resume.certs) {
+    const row = rows.find((w) => w.runs.some((q) => q.text === x.name))!;
+    assert.deepEqual(row.runs.map((q) => q.text), [x.state, x.name]);
+    assert.ok(row.runs[1]!.col >= row.runs[0]!.col + x.state.length + 2);
+  }
+});
+
 test("nothing the résumé says is lost in its boxes, and each job and project stays in one piece", () => {
   const html = screenHtml(c, "", "resume");
   for (const row of resumeRows(c).slice(2 + c.resume.role.length)) for (const run of row.runs) assert.ok(html.includes(esc(run.text)), run.text);

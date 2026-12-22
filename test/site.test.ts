@@ -69,7 +69,7 @@ test("the printed resume says whose it is and where it lives; the screen does no
   assert.match(s, /\n\.print-head \{ display: none \}/);
   const print = s.slice(s.indexOf("@media print {"));
   assert.match(print, /\.print-head \{ display: block/);
-  assert.match(print, /\.pager[^{]*\{ display: none !important \}/, "a fixed bar prints over the text of every page");
+  assert.match(print, /\.pagebar[^{]*\{ display: none !important \}/, "a fixed bar prints over the text of every page");
   assert.match(print, /--bg: #fff\b/, "paper is white, in the dark theme too");
 });
 

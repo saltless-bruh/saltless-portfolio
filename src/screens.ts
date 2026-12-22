@@ -80,9 +80,9 @@ export function resumeRows(c: Content): Row[] {
   for (const h of r.honors) rows.push({ runs: [{ col: 2, text: h.text, style: "text", ...(h.href ? { href: h.href } : {}) }] });
 
   rows.push(blank(), line("certs", "accent"));
-  const certPad = Math.max(...r.certs.map((x) => x.name.length)) + 2;
-  // The state is a row's last run, so at 40 columns it wraps instead of leaving the screen.
-  for (const x of r.certs) rows.push({ runs: [{ col: 2, text: x.name }, { col: 2 + certPad, text: x.state, style: "muted" }] });
+  const certPad = Math.max(...r.certs.map((x) => x.state.length)) + 2;
+  // The name is a row's last run, the one that wraps when the box is narrow; the date before it never breaks.
+  for (const x of r.certs) rows.push({ runs: [{ col: 2, text: x.state, style: "muted" }, { col: 2 + certPad, text: x.name }] });
 
   rows.push(blank(), line("stack", "accent"));
   const pad = Math.max(...r.stack.map((s) => s.label.length)) + 2;

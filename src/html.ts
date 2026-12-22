@@ -236,7 +236,7 @@ export function screenHtml(c: Content, font: string, cmd: StaticScreen): string 
   const end = cmd === "resume" ? rows.findIndex((r) => r.runs[0]?.style === "accent") : rows.length;
   const body = `  <main class="term plated" id="term">
 ${cmd === "resume" ? `${printHead(c)}\n${plate(cmd, rows.slice(0, end), resumeBoxes(rows.slice(end)))}` : plate(cmd, rows)}
-    <a class="pager" href="/">${esc(`Manual page ${cmd}(1) (press q to quit)`)}</a>
+    <nav class="pagebar"><a class="pager" href="/">${esc(`Manual page ${cmd}(1) (press q to quit)`)}</a></nav>
   </main>`;
   return doc(c, font, `${cmd} \u00b7 ${c.handle}`, { text: c.share[cmd], path: `/${cmd}/` }, body, config(c, cmd));
 }
