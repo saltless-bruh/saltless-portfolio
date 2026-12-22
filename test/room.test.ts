@@ -363,3 +363,13 @@ test("while the room covers the window, Tab cannot reach the shell hidden under 
   assert.match(out, /cover\(true\)/, "and again when exit brings the room back");
   assert.ok((src.match(/cover\(false\)/g) ?? []).length >= 2, "freed on the cut into the shell and on the drop to the banner");
 });
+
+test("turning narrow mid-zoom finishes the click's own entry once, instead of entering a second time", () => {
+  const src = readFileSync(new URL("../src/client/room.ts", import.meta.url), "utf8");
+  const narrowBody = /narrow\.addEventListener\("change", \(\) => \{([\s\S]*?)\n  \}\);/.exec(src)![1]!;
+  const finish = narrowBody.search(/if \(pending\) \{ clearTimeout\(pending\.timer\); pending\.done\(\); return; \}/);
+  assert.ok(finish >= 0, "a zoom in flight is finished now, and its timer cancelled");
+  assert.ok(finish < narrowBody.indexOf("opts.onEnter()"), "before the banner's own way in");
+  assert.match(src, /pending = \{ timer: setTimeout\(done, plan\.animate \? 820 : 0\), done \}/, "the entry keeps a handle on its timer");
+  assert.match(src, /const done = \(\) => \{\s*pending = null;/, "and a finished entry clears it");
+});

@@ -23,6 +23,9 @@ export function bootRoom(opts: { onEnter: () => void }): { zoomOut: () => void }
   // ---- entering
   let busy = false;
   let flight: Animation | null = null;
+  // The click's entry, waiting for the cut. Kept so a turn to narrow mid-zoom can finish it now
+  // rather than enter a second time beside it.
+  let pending: { timer: ReturnType<typeof setTimeout>; done: () => void } | null = null;
   // The camera: one keyframed flight whose matrix moves in a straight line (a CSS transition to a
   // slanted matrix curves, and the screen leaves the window on the way). Held at its end until the cut.
   const fly = (from: Matrix, to: Matrix) => {
@@ -56,7 +59,8 @@ export function bootRoom(opts: { onEnter: () => void }): { zoomOut: () => void }
     if (busy) return;
     busy = true;
     toMonitor(which, plan.animate);
-    setTimeout(() => {
+    const done = () => {
+      pending = null;
       remember("lazie:dark", true);
       root.dataset.theme = "dark";
       if (plan.then === "/napping/") { location.assign("/napping/"); return; }
@@ -66,7 +70,8 @@ export function bootRoom(opts: { onEnter: () => void }): { zoomOut: () => void }
       cover(false);
       land();
       opts.onEnter();
-    }, plan.animate ? 820 : 0);
+    };
+    pending = { timer: setTimeout(done, plan.animate ? 820 : 0), done };
   };
   document.querySelectorAll<HTMLButtonElement>("#room .room-mon").forEach((b) => {
     b.addEventListener("click", () => enter(b.dataset.mon === "side" ? "side" : "main"));
@@ -89,6 +94,7 @@ export function bootRoom(opts: { onEnter: () => void }): { zoomOut: () => void }
   // Turned narrow while the room was up (a resize, a rotation): drop to the banner, shell live.
   narrow.addEventListener("change", () => {
     if (!narrow.matches || !up()) return;
+    if (pending) { clearTimeout(pending.timer); pending.done(); return; }   // a zoom in flight: finish the click's own way in
     root.classList.remove("room");
     cover(false);
     land();
