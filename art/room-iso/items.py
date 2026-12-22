@@ -226,9 +226,19 @@ def screen(L, x0, x1, y, z0, z1, rows):
     L.poly([(x0, y, z0), (x1, y, z0), (x1, y, z1), (x0, y, z1)], "#1e2326")
     for (z, segs) in rows:
         for (a, b, col) in segs: L.line((x0 + a, y, z), (x0 + b, y, z), col)
-    # corners as pixel EDGES (tl, tr, br, bl), so a zoom that fills the window with them shows no wall at the edge
-    (ax, ay), (bx, by), (cx, cy), (dx, dy) = P(x0, y, z1), P(x1, y, z1), P(x1, y, z0), P(x0, y, z0)
-    return {"tl": [ax, ay], "tr": [bx + 1, by], "br": [cx + 1, cy + 1], "bl": [dx, dy + 1]}
+    # The largest true parallelogram (the room's 2:1 slope) that fits inside the drawn screen pixels.
+    # Rounding makes the drawn columns differ by a pixel, so the corner pixels are not a parallelogram;
+    # a zoom that fills the window with this one lands on screen pixels only.
+    m = Image.new("1", (W, H), 0); ImageDraw.Draw(m).polygon([P(*p) for p in [(x0, y, z0), (x1, y, z0), (x1, y, z1), (x0, y, z1)]], fill=1)
+    mp = m.load(); cols = {}
+    for yy in range(H):
+        for xx in range(W):
+            if mp[xx, yy]: lo, hi = cols.get(xx, (yy, yy)); cols[xx] = (min(lo, yy), max(hi, yy) + 1)
+    c0, c1 = min(cols), max(cols)
+    top0 = max(t - (c - c0) / 2 for c, (t, _) in cols.items())             # the top line stays inside every column
+    hh = min(b - top0 - (c + 1 - c0) / 2 for c, (_, b) in cols.items())    # so does the bottom line
+    r_ = c1 + 1; dy = (r_ - c0) / 2
+    return {"tl": [c0, top0], "tr": [r_, top0 + dy], "br": [r_, top0 + dy + hh], "bl": [c0, top0 + hh]}
 
 @item("monitor-main")
 def monitor_main(L):
