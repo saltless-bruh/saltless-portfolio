@@ -229,3 +229,11 @@ test("the loop steps on one clock, sits apart from the scene, and stops for redu
   assert.match(html, /<img class="room-scene"[^>]*>\s*<div class="room-loop" aria-hidden="true"><\/div>/, "the loop is a sibling: if it fails to load the still scene still shows");
   assert.match(s, new RegExp(`\\.room-frame \\{[^}]*aspect-ratio: ${SCENE.w} / ${SCENE.h}`));
 });
+
+test("the client draws nothing per frame and zooms with the straightening matrix", async () => {
+  const { readFileSync } = await import("node:fs");
+  const src = readFileSync(new URL("../src/client/room.ts", import.meta.url), "utf8");
+  assert.doesNotMatch(src, /getContext|setInterval|requestAnimationFrame|cat-sheet/, "no ambient drawing: the loop is CSS");
+  assert.match(src, /screenMatrix\(SCREENS\[which\]/, "the zoom aims at the screen's parallelogram");
+  assert.match(src, /frame\.style\.transform = `matrix\(\$\{/, "and applies it as one matrix()");
+});
