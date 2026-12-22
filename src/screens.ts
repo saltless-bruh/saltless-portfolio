@@ -48,7 +48,7 @@ export function resumeRows(c: Content): Row[] {
 
   rows.push(blank(), line("experience", "accent"));
   for (const job of r.experience) {
-    rows.push(line(job.role, "text", 2), line(`${job.org} · ${job.dates}`, "muted", 4));
+    rows.push(line(job.role, "accent", 2), line(`${job.org} · ${job.dates}`, "muted", 4));
     rows.push(line(job.about, "text", 4));
     bullets(job.did, 4);
     rows.push(blank());
@@ -63,7 +63,7 @@ export function resumeRows(c: Content): Row[] {
 
   rows.push(blank(), line("projects", "accent"));
   for (const lane of r.lanes) {
-    rows.push(line(lane.label, "muted", 2));
+    rows.push(line(lane.label, "info", 2));
     // Name and blurb stack rather than sharing a line. A blurb set beside the longest repo name
     // starts past column 30 and runs to 90, which no terminal shows and 40 columns cannot wrap
     // without tearing the name off its description.

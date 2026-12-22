@@ -78,7 +78,19 @@ box = stack(shadow((30, 22, 42, 31.3), (43, 24, 48.8, 29.6), (33, 34, 38.8, 39.6
             lay(box_back), at(CAT, (cx - 10, cy - 16)), lay(box_front), dots(N404, *P(31.2, 30.5, 6.2), "#5c4a3c", True),
             paper(43, 24, 5), paper(33, 34, 5), paper(22, 29, 5), *zz(cx + 8, cy - 22, "#859289"))
 
+def base(x0, y0, x1, y1, top, seam, front, side, step, marks=()):   # the piece of floor a picture stands on
+    def f(L):
+        L.box(x0, y0, -5, x1 - x0, y1 - y0, 5, top=top, front=front, side=side)
+        k = x0 + step
+        while k < x1: L.line((k, y0, 0), (k, y1, 0), seam); k += step
+        k = y0 + step
+        while k < y1: L.line((x0, k, 0), (x1, k, 0), seam); k += step
+        L.line((x0, y1, 0), (x1, y1, 0), seam); L.line((x1, y0, 0), (x1, y1, 0), seam)
+        for x, y, c in marks: px, py = P(x, y, 0); L.dot(px, py, c); L.dot(px, py - 1, c); L.dot(px + 2, py, c)
+    return lay(f)
+
 # ---- /resume
+DESK = base(20, 10, 44.5, 39.5, "#8a6f58", "#a08468", "#6e5640", "#57442f", 99)
 SX, SY, SW, SD = 22, 12, 20, 25
 def sheet(L):
     L.poly([(SX, SY, 0), (SX + SW, SY, 0), (SX + SW, SY + SD, 0), (SX, SY + SD, 0)], "#d3c6aa")
@@ -93,9 +105,12 @@ def padlock(L):
     for b in range(-5, 0): L.dot(x - 2, y + b, "#495156"); L.dot(x + 2, y + b, "#495156")   # the shackle stands clear of the body
     for a in range(-1, 2): L.dot(x + a, y - 6, "#495156")
     L.dot(x, P(37.7, 16.4, 1)[1], "#495156")
+def planks(L):   # the desk the sheet lies on
+    for k in range(1, 5): L.line((20, 10 + k * 5.9, 0), (44.5, 10 + k * 5.9, 0), "#7d6448")
+    for x, k in ((30, 0), (24, 1), (39, 2), (28, 3), (36, 4)): L.line((x, 10 + k * 5.9, 0), (x, 15.9 + k * 5.9, 0), "#7d6448")
 flag = lay({n: f for n, _, f in I.ITEMS}["flag"], False); flag = flag.crop(flag.getbbox())
 bx, by = P(35.5, 28, 0); fx, fy = P(24.5, 14.5, 0)
-cv = stack(shadow((22, 12, 43.2, 37.8)), lay(sheet), at(flag, (fx, fy - 18)), lay(padlock),
+cv = stack(DESK, lay(planks, False), shadow((22, 12, 43.2, 37.8)), lay(sheet), at(flag, (fx, fy - 18)), lay(padlock),
            at(CAT, (bx - 10, by - 14)), *zz(bx + 11, by - 9, "#495156"))
 
 # ---- /privacy: a camera nobody plugged in, the cat asleep in front of it
@@ -105,16 +120,6 @@ def plug(L):
 def strip(L):
     L.box(50,22,0,2.6,9,1,top="#9da9a0",front="#859289",side="#7a8478")
     for k in range(3): L.wdot((51.2,24+k*2.3,1),"#1e2326"); L.wdot((51.7,24+k*2.3,1),"#1e2326")
-def base(x0, y0, x1, y1, top, seam, front, side, step, marks=()):   # the piece of floor a picture stands on
-    def f(L):
-        L.box(x0, y0, -5, x1 - x0, y1 - y0, 5, top=top, front=front, side=side)
-        k = x0 + step
-        while k < x1: L.line((k, y0, 0), (k, y1, 0), seam); k += step
-        k = y0 + step
-        while k < y1: L.line((x0, k, 0), (x1, k, 0), seam); k += step
-        L.line((x0, y1, 0), (x1, y1, 0), seam); L.line((x1, y0, 0), (x1, y1, 0), seam)
-        for x, y, c in marks: px, py = P(x, y, 0); L.dot(px, py, c); L.dot(px, py - 1, c); L.dot(px + 2, py, c)
-    return lay(f)
 T=lambda k:2*math.pi*k/32
 def tube(L,cx,cz,rx,rz,y0,y1,slope,shades,a0=0,a1=32):
     zc=lambda y:cz-(y-y0)*slope

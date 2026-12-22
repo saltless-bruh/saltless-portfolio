@@ -89,12 +89,37 @@ test("404, the résumé, privacy and contact carry the room's art, decorative an
     assert.ok(Number.isInteger(w), `${name}: a sheet of whole frames`);
     assert.ok(page.includes(`<img class="art art-${name}" src="/room/${name}.png" width="${w * 3}" height="${h * 3}" alt="">`), name);
   }
-  for (const name of ["camera", "mailbox"]) {
+  for (const name of ["cv", "camera", "mailbox"]) {
     const w = readFileSync(new URL(`../art/room/${name}.png`, import.meta.url)).readUInt32BE(16) / PAGE_LOOP.steps;
     assert.ok(s.includes(`.art-${name} { width: ${w * 2}px`), `${name} on a phone: exactly twice its own size`);
   }
   assert.match(s, /\.art \{[^}]*image-rendering: pixelated/);
-  assert.match(s, /\.art-cv \{ display: none \}/, "no room beside the text on a phone, so it is not there");
+});
+
+test("the résumé is the same plate, and every section after the opening is a box of its own", () => {
+  const html = screenHtml(c, "", "resume");
+  assert.equal(html.match(/<h1 /g)?.length, 1);
+  assert.ok(html.includes('<h1 class="plate-title">resume</h1>'));
+  assert.ok(html.includes('<div class="plate-stage"><img class="art art-cv"'));
+  const opening = html.slice(html.indexOf('<div class="plate-words">'), html.indexOf('<div class="plate-stage">'));
+  assert.equal(opening.match(/<p>/g)?.length, 2, "who, then why: two paragraphs");
+  const heads = [...html.matchAll(/<section class="note( wide)?">\n<h2 class="accent">([^<]+)<\/h2>/g)].map((m) => [m[2], !!m[1]]);
+  assert.deepEqual(heads, [["experience", true], ["security testing", true], ["projects", true], ["honors", true],
+    ["certs", false], ["stack", false], ["education", false], ["links", false]]);
+});
+
+test("nothing the résumé says is lost in its boxes, and each job and project stays in one piece", () => {
+  const html = screenHtml(c, "", "resume");
+  for (const row of resumeRows(c).slice(2 + c.resume.role.length)) for (const run of row.runs) assert.ok(html.includes(esc(run.text)), run.text);
+  for (const l of c.resume.role) assert.ok(html.includes(esc(l)), l);
+  const entries = html.split('<div class="entry">').slice(1);
+  for (const lane of c.resume.lanes) for (const repo of lane.repos) {
+    const e = entries.find((x) => x.includes(`>${repo.name}</a>`));
+    assert.ok(e && [repo.blurb, ...repo.did].every((t) => e.includes(esc(t))), repo.name);
+  }
+  assert.match(css(""), /\.entry \{[^}]*break-inside: avoid/);
+  assert.equal(html.match(/<div class="entry head">/g)?.length, c.resume.testing.length, "a test's name runs over both columns of what was done");
+  assert.match(css(""), /\.entry\.head \{[^}]*column-span: all/);
 });
 
 test("the pages' pictures step on the room's beat, whole frames only, and hold still for reduced motion", () => {

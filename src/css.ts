@@ -200,10 +200,7 @@ ${(["main", "side"] as const).map((m) => {
 @keyframes art-loop { to { object-position: ${+((PAGE_LOOP.steps / (PAGE_LOOP.steps - 1)) * 100).toFixed(6)}% 0 } }
 .art-box { margin-top: calc(var(--cell-h) * 1.5) }
 @media (min-width: 440px) { .art-box { width: ${76 * 5}px; height: ${53 * 5}px } }
-/* Beside the opening lines, which stop at 64 columns, and only where the window has room for both. */
-.art-cv { display: none }
-@media (min-width: 900px) { .art-cv { display: block; position: absolute; top: var(--cell-h); left: calc(var(--gutter) + var(--cell-w) * 68) } }
-/* The plate (/privacy, /contact): a page of a few lines, framed and centred. The frame is drawn in the
+/* The plate (/privacy, /contact, /resume): the page, framed and centred. The frame is drawn in the
    art's own pixels: four hard 3px shadows leave each corner one pixel short, the way a sprite rounds one.
    An outer tray, and in it two panels: the words on the page's colour, the picture on its stage. */
 .term.plated { display: grid; align-content: center; min-height: calc(100dvh - var(--gutter) * 2) }
@@ -214,11 +211,12 @@ ${(["main", "side"] as const).map((m) => {
 }
 .plate-title { position: absolute; left: calc(var(--cell-w) * 3); top: calc(var(--cell-h) * -.5 - 1.5px); margin: 0; padding: 0 var(--cell-w); font-size: 1em; font-weight: 700; background: var(--accent); color: var(--bg) }
 .plate-words { display: grid; align-content: center; background: var(--bg); padding: calc(var(--cell-h) * 2) calc(var(--cell-w) * 2) }
-.plate-words h2 { margin: 0 0 calc(var(--cell-h) * .5); font-size: 1em; font-weight: 700 }
+.plate h2 { margin: 0 0 calc(var(--cell-h) * .5); font-size: 1em; font-weight: 700 }
 .plate-words p { margin: 0; max-width: 66ch; line-height: 1.6; text-wrap: pretty }
+.plate-words > p + p { margin-top: var(--cell-h) }
 .cells + p { margin-top: calc(var(--cell-h) * 2) }
 .plate-stage { display: grid; place-items: center; padding: calc(var(--cell-h) * 1.5) var(--cell-w) }
-@media (max-width: 440px) { .art-camera { width: ${117 * 2}px; height: ${100 * 2}px } .art-mailbox { width: ${115 * 2}px; height: ${106 * 2}px } }
+@media (max-width: 440px) { .art-cv { width: ${111 * 2}px; height: ${70 * 2}px } .art-camera { width: ${117 * 2}px; height: ${100 * 2}px } .art-mailbox { width: ${115 * 2}px; height: ${106 * 2}px } }
 @container screen (min-width: 1000px) {
   .plate { grid-template-columns: 1fr auto }
   .plate-words { padding: calc(var(--cell-h) * 3) calc(var(--cell-w) * 4) }
@@ -228,6 +226,20 @@ ${(["main", "side"] as const).map((m) => {
 .notes { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, calc(var(--cell-w) * 42)), 1fr)); gap: 15px; padding: 3px }
 .note { background: var(--surface); padding: calc(var(--cell-h) * 1.25) calc(var(--cell-w) * 2) }
 .note p { max-width: none }
+/* /resume: its sections under the opening, across the whole plate. Long lines go in two columns where there is room for both. */
+.plate-more { grid-column: 1 / -1; background: var(--bg); padding: calc(var(--cell-h) * 1.5) calc(var(--cell-w) * 2) }
+.plate-more { gap: calc(var(--cell-h) * 1.5) 15px }
+/* A section's name sits in its frame, as the page's own does, so it is not one more green line above a green job title. */
+.plate-more .note { position: relative; padding-block: calc(var(--cell-h) * 1.5) var(--cell-h) }
+.plate-more h2 { position: absolute; left: var(--cell-w); top: calc(var(--cell-h) * -.5 - 1.5px); margin: 0; padding: 0 var(--cell-w); background: var(--bg) }
+.wide { grid-column: 1 / -1 }
+.wide .entries { columns: calc(var(--cell-w) * 46) 2; column-gap: calc(var(--cell-w) * 4) }
+.entry { break-inside: avoid }
+.entry .row { line-height: 1.45 }
+.entry.head { column-span: all }
+.wide .entry:not(:last-child) { padding-bottom: var(--cell-h) }
+.wide .entry:not(:last-child):is(.head, :not(:has(.row + .row))) { padding-bottom: calc(var(--cell-h) * .4) }
+@container screen (max-width: 520px) { .plate-more { padding: calc(var(--cell-h) * 1) 6px 6px } .plate-more .note { padding-inline: calc(var(--cell-w) * 1.5) } }
 /* A way to reach the owner: the whole box is the link, whatever is inside it. */
 .cells { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, calc(var(--cell-w) * 31)), 1fr)); gap: 15px; padding: 3px }
 .cell { position: relative; background: var(--surface); padding: calc(var(--cell-h) * .75) calc(var(--cell-w) * 1.5) }
@@ -306,15 +318,22 @@ a[data-cmd] { text-decoration: none }
 .print-head { display: none }
 @media print {
   @page { margin: 12mm 14mm }
-  html:root:root { --bg: #fff; --surface: #fff; --border: #8a8f8c; --text: #1c2124; --muted: #4c5659; --accent: #23613a; --warning: #6b4d00; --error: #a32623; --f-bg: #fff; --bands: ${bandedFill("light")}; color-scheme: light }
+  html:root:root { --bg: #fff; --surface: #fff; --border: #8a8f8c; --text: #1c2124; --muted: #4c5659; --accent: #23613a; --warning: #6b4d00; --error: #a32623; --info: #1f5673; --f-bg: #fff; --bands: ${bandedFill("light")}; color-scheme: light }
   html.room { overflow: visible }
   .screen { padding: 0; min-height: 0 }
   .term, .term.agent { --fs: 9pt; padding-bottom: 0 }
   .term.plated { display: block; min-height: 0 }
   .plate, .cell, .note { box-shadow: none }
   .notes { display: block; padding: 0 }
+  .plate-more .note { padding: 0; break-inside: auto }
+  .plate-more h2 { position: static; padding: 0; margin: var(--cell-h) 0 calc(var(--cell-h) * .3); break-after: avoid }
+  .plate-more .note:not(:last-child) { margin: 0 }
+  .wide .entries { columns: auto }
+  .entry .row { line-height: inherit }
+  .wide .entry:not(:last-child):is(.head, :not(:has(.row + .row))) { padding-bottom: 0 }
+  .plate p { max-width: none; line-height: inherit }
   .note { padding: 0; margin-bottom: var(--cell-h); background: none }
-  .plate, .plate-words { display: block; padding: 0; margin: 0 }
+  .plate, .plate-words, .plate-more { display: block; padding: 0; margin: 0 }
   .plate-title { position: static; padding: 0; margin-bottom: var(--cell-h); background: none; color: var(--accent) }
   .pager, .art, .plate-stage, .room-layer, #band, .io, .reader > .row:last-child { display: none !important }
   .print-head { display: block; margin: 0 0 var(--cell-h); font-weight: 700 }

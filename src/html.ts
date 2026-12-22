@@ -151,7 +151,7 @@ const COMPOSE: Record<StaticScreen, (c: Content) => Row[]> = {
  * The room's art on a text page: decoration, so no alt text. The attributes carry the 3x size (the
  * layout never jumps); the CSS may pick another whole-number scale.
  */
-const ART = { box: [76, 53], cv: [95, 61], camera: [117, 100], mailbox: [115, 106] } as const;
+const ART = { box: [76, 53], cv: [111, 70], camera: [117, 100], mailbox: [115, 106] } as const;
 const art = (name: keyof typeof ART): string =>
   `    <img class="art art-${name}" src="/room/${name}.png" width="${ART[name][0] * 3}" height="${ART[name][1] * 3}" alt="">`;
 
@@ -190,14 +190,42 @@ function plateWords(rows: Row[]): string {
   return out.join("\n");
 }
 
+/** The sections whose lines are long: they take the panel's whole width and set their entries in two columns. */
+const WIDE = ["experience", "security testing", "projects", "honors"];
+
+/**
+ * The résumé's sections, from the same rows the build checks: a box each, and in it one entry per job or
+ * project, which a column never splits. The indents that drew the outline are dropped, since the boxes draw it now.
+ */
+function resumeBoxes(rows: Row[]): string {
+  const boxes: { heading: string; entries: Row[][] }[] = [];
+  for (const { runs } of rows) {
+    const [first] = runs, box = boxes.at(-1);
+    if (first?.style === "accent" && first.col === 0) { boxes.push({ heading: first.text, entries: [[]] }); continue; }
+    if (!box) continue;
+    const bullet = first?.text === "-";
+    // A blank line ends an entry. An honor is one line, and so is each thing done in a test, under the test's name.
+    if (!first || box.heading === "honors" || (box.heading === "security testing" && (bullet || first.href))) box.entries.push([]);
+    if (!first) continue;
+    const dent = runs.length === 1 || bullet ? 4 : 2;
+    box.entries.at(-1)!.push({ runs: runs.map((r) => ({ ...r, col: Math.max(0, r.col - dent) })) });
+  }
+  return boxes.map(({ heading, entries }) => `<section class="note${WIDE.includes(heading) ? " wide" : ""}">
+<h2 class="accent">${esc(heading)}</h2>
+<div class="entries">
+${entries.filter((e) => e.length).map((e) => `<div class="entry${heading === "security testing" && e[0]!.runs[0]!.href ? " head" : ""}">\n${renderRowsHtml(e)}\n</div>`).join("\n")}
+</div>
+</section>`).join("\n");
+}
+
 /** A page of a few lines, framed so it does not float in an empty window: the words, and the picture on its stage. */
-const plate = (cmd: StaticScreen, rows: Row[]): string =>
+const plate = (cmd: StaticScreen, rows: Row[], more = ""): string =>
   `    <section class="plate">
 <h1 class="plate-title">${esc(rows[0]!.runs[0]!.text)}</h1>
 <div class="plate-words">
 ${plateWords(rows.slice(2))}
 </div>
-<div class="plate-stage">${art(SCREEN_ART[cmd]).trim()}</div>
+<div class="plate-stage">${art(SCREEN_ART[cmd]).trim()}</div>${more && `\n<div class="plate-more notes">\n${more}\n</div>`}
     </section>`;
 
 export function screenHtml(c: Content, font: string, cmd: StaticScreen): string {
@@ -205,8 +233,9 @@ export function screenHtml(c: Content, font: string, cmd: StaticScreen): string 
   // These pages are the ones a CV links to, so a visitor may never have seen the shell's `help`.
   // The way back is man's own status line: what `man resume` would print, and a link home when
   // tapped, because a phone has no q key.
-  const body = `  <main class="term${cmd === "resume" ? "" : " plated"}" id="term">
-${cmd === "resume" ? `${printHead(c)}\n${art(SCREEN_ART[cmd])}\n${renderRowsHtml(rows)}` : plate(cmd, rows)}
+  const end = cmd === "resume" ? rows.findIndex((r) => r.runs[0]?.style === "accent") : rows.length;
+  const body = `  <main class="term plated" id="term">
+${cmd === "resume" ? `${printHead(c)}\n${plate(cmd, rows.slice(0, end), resumeBoxes(rows.slice(end)))}` : plate(cmd, rows)}
     <a class="pager" href="/">${esc(`Manual page ${cmd}(1) (press q to quit)`)}</a>
   </main>`;
   return doc(c, font, `${cmd} \u00b7 ${c.handle}`, { text: c.share[cmd], path: `/${cmd}/` }, body, config(c, cmd));
