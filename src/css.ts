@@ -259,5 +259,23 @@ button[data-cmd], button[data-mail-user] { all: unset; cursor: pointer }
 a[data-cmd] { text-decoration: none }
 [data-cmd]:hover, [data-cmd]:focus-visible, [data-mail-user]:hover, [data-mail-user]:focus-visible { text-decoration: underline; text-underline-offset: 3px }
 .max { max-width: ${maxContentPx(COLS_WIDE).toFixed(0)}px }
+
+/* On paper: black on white whatever the theme, nothing that needs a screen, and no paragraph cut in
+   two. Rows are flat, so a paragraph is a run of rows with no empty row between them. */
+.print-head { display: none }
+@media print {
+  @page { margin: 12mm 14mm }
+  html:root:root { --bg: #fff; --surface: #fff; --border: #8a8f8c; --text: #1c2124; --muted: #4c5659; --accent: #23613a; --warning: #6b4d00; --error: #a32623; --f-bg: #fff; --bands: ${bandedFill("light")}; color-scheme: light }
+  html.room { overflow: visible }
+  .screen { padding: 0; min-height: 0 }
+  .term, .term.agent { --fs: 9pt; padding-bottom: 0 }
+  .pager, .art, .room-layer, #band, .io, .reader > .row:last-child { display: none !important }
+  .print-head { display: block; margin: 0 0 var(--cell-h); font-weight: 700 }
+  .row { break-inside: avoid }
+  .row:not(:empty) + .row:not(:empty) { break-before: avoid }
+  .md h1, .md h2, .md h3 { break-after: avoid }
+  .md img, .md tr, .md blockquote, .callout { break-inside: avoid }
+  .md-code pre { white-space: pre-wrap; overflow-wrap: anywhere }
+}
 `.trim();
 }

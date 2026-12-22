@@ -159,7 +159,7 @@
             "did": [
               "rebuilds sessions from captured traffic, then runs 11 checks",
               "random forest and xgboost models feed one 0 to 100 risk score",
-              "python does the analysis, the go tui does the triage; course project"
+              "python does the analysis, the go tui does the triage; solo course project"
             ]
           },
           {

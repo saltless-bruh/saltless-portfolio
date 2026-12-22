@@ -1,5 +1,7 @@
 # Certs
 
+The certs I hold: ISC2 SSCP and three from Cisco. HTB CPTS is in progress.
+
 | Cert | State |
 |---|---|
 | HTB CPTS | in progress |

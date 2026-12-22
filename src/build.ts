@@ -11,7 +11,9 @@ import { shellRows } from "./shell.ts";
 import { COLS_NARROW } from "./grid.ts";
 import { motdRows } from "./motd.ts";
 import { promptRows } from "./shell.ts";
-import { readerHtml, shellHtml, screenHtml, nappingHtml, notFoundHtml } from "./html.ts";
+import { readerHtml, shellHtml, screenHtml, nappingHtml, notFoundHtml, ROOM_GATE, THEME_GATE } from "./html.ts";
+import { BOOT_GATE } from "./boot.ts";
+import { headersFile, robotsTxt, sitemapXml } from "./site.ts";
 import { resumeRows, privacyRows, contactRows, nappingCfg } from "./screens.ts";
 import { CARD, ROOM_ASSETS, SITE_ICONS } from "./room.ts";
 import { nappingRows, statusRight, workingRuns, SPINNER } from "./napping.ts";
@@ -134,6 +136,10 @@ export async function build(content?: Content, where: { out?: URL; art?: URL } =
     mkdirSync(dir, { recursive: true });
     writeFileSync(new URL("index.html", dir), readerHtml(c, readerFont, d.title, body, ["ops", ...d.path].join("/"), { text: d.about, href: d.href }));
   }
+  const paths = ["/", ...["resume", "napping", "privacy", "contact"].map((p) => `/${p}/`), ...ops.docs.map((d) => `${d.href}/`)];
+  writeFileSync(new URL("sitemap.xml", OUT), sitemapXml(c.site, paths));
+  writeFileSync(new URL("robots.txt", OUT), robotsTxt(c.site));
+  writeFileSync(new URL("_headers", OUT), headersFile([THEME_GATE, ROOM_GATE, BOOT_GATE]));
   // The room's art (ROOM_ASSETS: the scene, its loop, the light round the monitors and each screen's
   // wake). A missing file is a broken entrance, so it stops the build rather than shipping a page that
   // points at nothing.
