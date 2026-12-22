@@ -90,3 +90,15 @@ test("pre and code use the site's face, not the browser's generic monospace (whi
   const { css } = await import("../src/css.ts");
   assert.match(css(""), /pre, code, kbd, samp \{ font-family: inherit; font-size: 1em \}/);
 });
+
+test("every page names the favicon, and the build ships it at the root", async () => {
+  const { readFileSync, readdirSync, existsSync } = await import("node:fs");
+  const out = await site();
+  for (const f of ["favicon.ico", "apple-touch-icon.png"]) assert.ok(existsSync(new URL(f, out)), `${f} missing from the build`);
+  const pages = readdirSync(out, { recursive: true }).map(String).filter((f) => f.endsWith(".html"));
+  for (const f of pages) {
+    const html = readFileSync(new URL(f, out), "utf8");
+    assert.match(html, /<link rel="icon" href="\/favicon\.ico" sizes="any">/, f);
+    assert.match(html, /<link rel="apple-touch-icon" href="\/apple-touch-icon\.png">/, f);
+  }
+});

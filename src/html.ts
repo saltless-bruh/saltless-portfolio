@@ -71,6 +71,8 @@ function doc(c: Content, font: string, title: string, bodyHtml: string, cfg: str
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 ${THEME_GATE}
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
 ${head}<title>${esc(title)}</title>
 <meta name="description" content="${esc(c.intro.line)}">
 <style>${css(font)}</style>

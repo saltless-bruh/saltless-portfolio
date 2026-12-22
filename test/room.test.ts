@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { existsSync, statSync, mkdtempSync, copyFileSync, rmSync } from "node:fs";
+import { existsSync, statSync, mkdtempSync, copyFileSync, rmSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { pathToFileURL, fileURLToPath } from "node:url";
@@ -340,4 +340,26 @@ test("on the phone banner each monitor is a tap target of at least 24 px; the sl
   const px = 280 / SCENE.w, m = screenBox(SCREENS.main), sd = screenBox(SCREENS.side);
   const sideLeft = (sd.x + sd.w / 2) * px - Math.max(sd.w * px, 24) / 2;
   assert.ok(sideLeft > (m.x + m.w) * px, `side target starts at ${sideLeft.toFixed(1)} px, main ends at ${((m.x + m.w) * px).toFixed(1)} px`);
+});
+
+test("the favicon is the room's own sleeping cat, on the terminal's colour, at 16 and 32 px", () => {
+  const ico = readFileSync(new URL("../art/room/favicon.ico", import.meta.url));
+  assert.equal(ico.readUInt16LE(2), 1, "an icon file");
+  const sizes = Array.from({ length: ico.readUInt16LE(4) }, (_, i) => ico[6 + i * 16] || 256).sort((a, b) => a - b);
+  assert.deepEqual(sizes, [16, 32]);
+  const png = readFileSync(new URL("../art/room/apple-touch-icon.png", import.meta.url));
+  assert.equal(png.readUInt32BE(16), 180, "apple-touch-icon is 180 px wide");
+});
+
+test("while the room covers the window, Tab cannot reach the shell hidden under it", async () => {
+  const src = readFileSync(new URL("../src/client/room.ts", import.meta.url), "utf8");
+  assert.match(src, /const cover = \(on: boolean\) => \{[^\n]*\.inert = on/, "the shell is made inert, not just hidden behind");
+  const { shellHtml } = await import("../src/html.ts");
+  const html = shellHtml(loadContent(), "", { dir: true, kids: {} });
+  const outside = [...html.slice(html.indexOf("</main>")).matchAll(/<(?:input|a|button|textarea|select)\b[^>]*\bid="([^"]+)"/g)].map((m) => m[1]!);
+  for (const id of outside) assert.match(src, new RegExp(`querySelectorAll<HTMLElement>\\("[^"]*#${id}\\b`), `#${id} sits outside #term and must be made inert too`);
+  assert.match(src, /cover\(true\);\s*\/\/ the room is up/, "inert from the moment the room is alive");
+  const out = /const zoomOut = \(\) => \{([\s\S]*?)\n  \};/.exec(src)![1]!;
+  assert.match(out, /cover\(true\)/, "and again when exit brings the room back");
+  assert.ok((src.match(/cover\(false\)/g) ?? []).length >= 2, "freed on the cut into the shell and on the drop to the banner");
 });

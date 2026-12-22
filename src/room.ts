@@ -26,6 +26,8 @@ export const WAKE: { main: Wake; side: Wake } = geom.wake;
 
 /** What the build copies from art/room/ to dist/room/. */
 export const ROOM_ASSETS: readonly string[] = ["scene.png", "loop.png", "glow.png", "wake-main.png", "wake-side.png"];
+/** Made by the same art step (the room's sleeping cat), but served from the site's root, where browsers look. */
+export const SITE_ICONS: readonly string[] = ["favicon.ico", "apple-touch-icon.png"];
 
 /** A screen's bounding box, for placing its button. */
 export function screenBox(s: Screen): { x: number; y: number; w: number; h: number } {

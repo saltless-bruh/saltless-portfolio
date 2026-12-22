@@ -265,3 +265,30 @@ lua += ["spr:deleteLayer(first)", 'local tag = spr:newTag(1, %d); tag.name = "lo
         'spr:saveAs("%s/room-anim.aseprite")' % root]
 open("anim/build.lua", "w").write("\n".join(lua) + "\n")
 print(len(timeline), "layers,", STEPS, "frames;", len(bulbs), "bulbs,", len([p for p in wave if LED_ON[p] in (h('#a7c080'), h('#dbbc7f'))]), "visible LEDs")
+
+# ---- the favicon: the room's own sleeping cat (its 16x16 sprite, no redraw) on the terminal's colour,
+# so it reads on a light tab strip and a dark one. Corners cut one pixel, the way the art rounds things.
+# Hard pixels at every size: 16 is the sprite itself, 32 and 180 are whole-number nearest scales.
+import io, struct
+cat = Image.open("items/cat.png").convert("RGBA")
+cat = cat.crop(cat.getbbox())
+if cat.size != (16, 16): raise SystemExit(f"favicon check FAILED: the cat sprite is {cat.size}, not 16x16")
+def tile(n):
+    t = Image.new("RGBA", (n, n), TERM); d = ImageDraw.Draw(t); u = n // 16 if n < 160 else n // 18
+    for x, y in ((0, 0), (n - u, 0), (0, n - u), (n - u, n - u)): d.rectangle([x, y, x + u - 1, y + u - 1], fill=(0, 0, 0, 0))
+    return t
+icons = {}
+for n in (16, 32):
+    t = tile(n); t.alpha_composite(cat.resize((n, n), Image.NEAREST)); icons[n] = t
+touch = tile(180); touch.alpha_composite(cat.resize((160, 160), Image.NEAREST), (10, 10))
+touch.convert("RGB").save(f"{OUT}/apple-touch-icon.png", optimize=True)   # iOS draws its own corners; no alpha
+blobs = []
+for n in (16, 32):
+    b = io.BytesIO(); icons[n].save(b, "PNG", optimize=True); blobs.append((n, b.getvalue()))
+head = struct.pack("<HHH", 0, 1, len(blobs)); off = 6 + 16 * len(blobs); dirs = b""
+for n, data in blobs:
+    dirs += struct.pack("<BBBBHHII", n, n, 0, 0, 1, 32, len(data), off); off += len(data)
+open(f"{OUT}/favicon.ico", "wb").write(head + dirs + b"".join(d for _, d in blobs))
+back = Image.open(f"{OUT}/favicon.ico").ico.getimage((16, 16))
+if list(back.convert("RGBA").getdata()) != list(icons[16].getdata()): raise SystemExit("favicon check FAILED: the 16 px icon is not the sprite")
+print("favicon check: 16/32 px from the 16x16 cat sprite, apple-touch 180 px")

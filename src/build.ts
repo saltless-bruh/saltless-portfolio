@@ -13,7 +13,7 @@ import { motdRows } from "./motd.ts";
 import { promptRows } from "./shell.ts";
 import { readerHtml, shellHtml, screenHtml, nappingHtml, notFoundHtml } from "./html.ts";
 import { resumeRows, privacyRows, contactRows, nappingCfg } from "./screens.ts";
-import { ROOM_ASSETS } from "./room.ts";
+import { ROOM_ASSETS, SITE_ICONS } from "./room.ts";
 import { nappingRows, statusRight, workingRuns, SPINNER } from "./napping.ts";
 
 const DIST = new URL("../dist/", import.meta.url);
@@ -142,6 +142,11 @@ export async function build(content?: Content, where: { out?: URL; art?: URL } =
     const from = new URL(name, ART);
     if (!existsSync(from)) throw new Error(`art/room/${name} is missing`);
     copyFileSync(from, new URL(`room/${name}`, OUT));
+  }
+  for (const name of SITE_ICONS) {
+    const from = new URL(name, ART);
+    if (!existsSync(from)) throw new Error(`art/room/${name} is missing`);
+    copyFileSync(from, new URL(name, OUT));
   }
   for (const a of ops.assets) {
     const to = new URL(`ops/${a.path.join("/")}`, OUT);

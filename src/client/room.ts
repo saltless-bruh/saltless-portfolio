@@ -14,6 +14,11 @@ export function bootRoom(opts: { onEnter: () => void }): { zoomOut: () => void }
   const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const narrow = matchMedia(NARROW);
   const up = () => root.classList.contains("room");
+  // While the room covers the window, the shell under it is inert: Tab stops at the two monitors
+  // instead of walking into links nobody can see.
+  // The prompt's input sits after #term in the page, so it is named too.
+  const shell = document.querySelectorAll<HTMLElement>("#term, #io");
+  const cover = (on: boolean) => { shell.forEach((el) => { el.inert = on; }); };
 
   // ---- entering
   let busy = false;
@@ -58,6 +63,7 @@ export function bootRoom(opts: { onEnter: () => void }): { zoomOut: () => void }
       remember("lazie:entered", true);
       root.classList.remove("room");
       root.classList.add("entered");
+      cover(false);
       land();
       opts.onEnter();
     }, plan.animate ? 820 : 0);
@@ -84,11 +90,13 @@ export function bootRoom(opts: { onEnter: () => void }): { zoomOut: () => void }
   narrow.addEventListener("change", () => {
     if (!narrow.matches || !up()) return;
     root.classList.remove("room");
+    cover(false);
     land();
     opts.onEnter();
   });
 
   root.classList.add("room-live");   // the gate's deadline: the room is alive, it may stay
+  if (up() && !narrow.matches) cover(true);   // the room is up
 
   // ---- `exit`: back out to the room
   const zoomOut = () => {
@@ -96,6 +104,7 @@ export function bootRoom(opts: { onEnter: () => void }): { zoomOut: () => void }
     remember("lazie:entered", false);
     root.classList.remove("entered");
     root.classList.add("room");
+    cover(true);
     if (reduced) { land(); return; }
     busy = true;   // no way in until it lands: aim() would measure a box still in flight
     root.classList.add("zooming", "wake-out");               // the screen runs its wake backwards
