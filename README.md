@@ -57,3 +57,8 @@ A push to `master` runs the tests, the type check and the build. It deploys only
 [JetBrains Mono](https://www.jetbrains.com/lp/mono/) under the [OFL](vendor/OFL.txt),
 [anime.js](https://animejs.com), and the [Everforest](https://github.com/sainnhe/everforest) palette.
 The room started from [PixelLab](https://www.pixellab.ai) output and was redrawn from there.
+
+## License
+
+The code is [MIT](LICENSE). The art and the words (the room, the cat, the resume, the reports) are
+[all rights reserved](LICENSE-CONTENT.md): learn from the code, but bring your own cat.
