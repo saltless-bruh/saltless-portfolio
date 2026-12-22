@@ -11,7 +11,7 @@ import { startupRows, exchangeRows, nappingRows, AGENT_INPUT_COL, statusRight } 
 import { mascotSvg } from "./mascot.ts";
 import { PROMPT as AGENT_PROMPT } from "./napping.ts";
 import type { Row } from "./rows.ts";
-import { SCREENS, SCENE, NARROW, screenBox } from "./room.ts";
+import { SCREENS, SCENE, NARROW, WAKE, screenBox } from "./room.ts";
 
 /**
  * Every page, before first paint: a session that entered through the room (which is night) stays
@@ -30,17 +30,23 @@ export const ROOM_GATE = `<script>try{var d=document.documentElement;if(!matchMe
 
 const pct = (v: number, of: number): string => `calc(${v}/${of}*100%)`;
 
-/** The room: the still scene, the loop layered on it, the two screens as buttons cut to their slant, and the hint. */
+/** The room: the still scene, the loop layered on it, each screen's wake, the two screens as buttons cut to their slant, and the hint. */
 function roomHtml(c: Content): string {
   const mon = (which: "main" | "side", label: string) => {
     const s = SCREENS[which], m = screenBox(s);
     const at = ([x, y]: [number, number]) => `${+(((x - m.x) / m.w) * 100).toFixed(4)}% ${+(((y - m.y) / m.h) * 100).toFixed(4)}%`;
     return `<button class="room-mon" data-mon="${which}" aria-label="${esc(label)}" style="left:${pct(m.x, SCENE.w)};top:${pct(m.y, SCENE.h)};width:${pct(m.w, SCENE.w)};height:${pct(m.h, SCENE.h)};clip-path:polygon(${[s.tl, s.tr, s.br, s.bl].map(at).join(", ")})"></button>`;
   };
+  const wake = (which: "main" | "side") => {
+    const w = WAKE[which];
+    return `<div class="room-wake" data-mon="${which}" aria-hidden="true" style="left:${pct(w.x, SCENE.w)};top:${pct(w.y, SCENE.h)};width:${pct(w.w, SCENE.w)};height:${pct(w.h, SCENE.h)}"></div>`;
+  };
   return `  <div id="room" class="room-layer">
     <div class="room-frame">
       <img class="room-scene" src="/room/scene.png" width="${SCENE.w}" height="${SCENE.h}" fetchpriority="high" alt="${esc(c.room.alt)}">
       <div class="room-loop" aria-hidden="true"></div>
+      ${wake("main")}
+      ${wake("side")}
       ${mon("main", c.room.wake)}
       ${mon("side", c.room.napping)}
     </div>

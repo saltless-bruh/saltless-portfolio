@@ -222,6 +222,9 @@ def desk(L):
     L.box(19.5, 1, 19, 25.5, 14.5, 2, top="#8a6f58", front="#7a6250", side="#6a5444", rim="#a08468")
     L.poly([(22, 7.5, 21), (44.5, 7.5, 21), (44.5, 11.5, 21), (22, 11.5, 21)], "#937862")   # the screens' glow
 
+# each screen as the world draws it: x0, x1, y (the screen plane), z0, z1
+SCREEN_WORLD = {"main": (22.75, 37.25, 7.5, 24.75, 34.25), "side": (40.25, 44.25, 7.5, 23.75, 40.25)}
+
 def screen(L, x0, x1, y, z0, z1, rows):
     L.poly([(x0, y, z0), (x1, y, z0), (x1, y, z1), (x0, y, z1)], "#1e2326")
     for (z, segs) in rows:
@@ -249,7 +252,7 @@ def monitor_main(L):
     rows = [(33.5, [(1, 4, "#a7c080"), (5, 9, "#7fbbb3")]),
             (30.5, [(2.5, 7, "#859289"), (8, 12, "#dbbc7f")]),
             (27.5, [(2.5, 5, "#7fbbb3"), (6, 11, "#a7c080")])]
-    geom["main"] = screen(L, 22.75, 37.25, 7.5, 24.75, 34.25, rows)
+    geom["main"] = screen(L, *SCREEN_WORLD["main"], rows)
 
 @item("monitor-side")
 def monitor_side(L):
@@ -258,7 +261,7 @@ def monitor_side(L):
     L.box(39.5, 6, 23, 5.5, 1.5, 18, top="#4f5b58", front="#374145", side="#272e33")
     rows = [(39, [(0.5, 3.5, "#a7c080")]), (36, [(0.5, 2.5, "#859289")]), (33, [(0.5, 3.5, "#7fbbb3")]),
             (30, [(0.5, 3, "#859289")]), (27, [(0.5, 2, "#dbbc7f")])]
-    geom["side"] = screen(L, 40.25, 44.25, 7.5, 23.75, 40.25, rows)
+    geom["side"] = screen(L, *SCREEN_WORLD["side"], rows)
 
 @item("duck")
 def duck(L):

@@ -1,4 +1,4 @@
-import { SCREENS, NARROW, screenMatrix, planEnter, roomKey } from "../room.ts";
+import { SCREENS, NARROW, IDENTITY, screenMatrix, zoomKeyframes, planEnter, roomKey, type Matrix } from "../room.ts";
 
 /**
  * The room on `/` (docs/superpowers/specs/2026-12-22-room-iso-design.md). The scene and its loop are
@@ -17,11 +17,25 @@ export function bootRoom(opts: { onEnter: () => void }): { zoomOut: () => void }
 
   // ---- entering
   let busy = false;
-  const toMonitor = (which: "main" | "side", animate: boolean) => {
+  let flight: Animation | null = null;
+  // The camera: one keyframed flight whose matrix moves in a straight line (a CSS transition to a
+  // slanted matrix curves, and the screen leaves the window on the way). Held at its end until the cut.
+  const fly = (from: Matrix, to: Matrix) => {
+    flight?.cancel();
+    flight = frame.animate(zoomKeyframes(from, to).map((m) => ({ transform: `matrix(${m.join(", ")})` })), { duration: 900, easing: "linear", fill: "forwards" });
+    return flight;
+  };
+  const land = () => { flight?.cancel(); flight = null; frame.style.transform = ""; root.classList.remove("zooming", "wake-main", "wake-side", "wake-out"); };
+  const aim = (which: "main" | "side"): Matrix => {
     const r = frame.getBoundingClientRect();
-    const m = screenMatrix(SCREENS[which], { left: r.left, top: r.top, width: r.width }, { width: innerWidth, height: innerHeight });
-    root.classList.toggle("zooming", animate);
-    frame.style.transform = `matrix(${m.join(", ")})`;
+    return screenMatrix(SCREENS[which], { left: r.left, top: r.top, width: r.width }, { width: innerWidth, height: innerHeight });
+  };
+  const toMonitor = (which: "main" | "side", animate: boolean) => {
+    if (!animate) return;
+    root.classList.remove("wake-out");
+    root.classList.add("zooming");
+    root.classList.add(`wake-${which}`);   // its lines go out, it turns the colour of the page behind it
+    fly(IDENTITY, aim(which));
   };
   const remember = (key: string, on: boolean) => { try { if (on) sessionStorage.setItem(key, "1"); else sessionStorage.removeItem(key); } catch { /* the room shows again next time */ } };
   const enter = (which: "main" | "side") => {
@@ -40,9 +54,9 @@ export function bootRoom(opts: { onEnter: () => void }): { zoomOut: () => void }
       root.dataset.theme = "dark";
       if (plan.then === "/napping/") { location.assign("/napping/"); return; }
       remember("lazie:entered", true);
-      root.classList.remove("room", "zooming");
+      root.classList.remove("room");
       root.classList.add("entered");
-      frame.style.transform = "";
+      land();
       busy = false;
       opts.onEnter();
     }, plan.animate ? 820 : 0);
@@ -64,14 +78,13 @@ export function bootRoom(opts: { onEnter: () => void }): { zoomOut: () => void }
   addEventListener("pageshow", (e) => {
     if (!e.persisted) return;
     busy = false;
-    root.classList.remove("zooming");
-    frame.style.transform = "";
+    land();
   });
   // Turned narrow while the room was up (a resize, a rotation): drop to the banner, shell live.
   narrow.addEventListener("change", () => {
     if (!narrow.matches || !up()) return;
-    root.classList.remove("room", "zooming");
-    frame.style.transform = "";
+    root.classList.remove("room");
+    land();
     opts.onEnter();
   });
 
@@ -83,12 +96,9 @@ export function bootRoom(opts: { onEnter: () => void }): { zoomOut: () => void }
     remember("lazie:entered", false);
     root.classList.remove("entered");
     root.classList.add("room");
-    if (reduced) { frame.style.transform = ""; return; }
-    toMonitor("main", false);
-    void frame.offsetWidth;            // the zoomed-in state is painted first, then animated away
-    root.classList.add("zooming");
-    frame.style.transform = "";
-    setTimeout(() => root.classList.remove("zooming"), 950);
+    if (reduced) { land(); return; }
+    root.classList.add("zooming", "wake-out");               // the screen runs its wake backwards
+    fly(aim("main"), IDENTITY).finished.then(land, () => { /* cancelled by a newer flight */ });
   };
   return { zoomOut };
 }

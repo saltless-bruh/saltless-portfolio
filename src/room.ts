@@ -16,8 +16,15 @@ export const LOOP: { steps: number; stepMs: number } = { steps: geom.steps, step
 /** The main screen wakes the shell, the vertical one opens napping. */
 export const SCREENS: { main: Screen; side: Screen } = { main: geom.main as Screen, side: geom.side as Screen };
 
+/**
+ * Each screen's wake: a sheet the art draws (lines out top first, then two hard steps to the page's own
+ * background), stepped by CSS while the camera flies in, so the cut shows no jump. Both keep one beat.
+ */
+export type Wake = { x: number; y: number; w: number; h: number; frames: number; frameMs: number; to: string };
+export const WAKE: { main: Wake; side: Wake } = geom.wake;
+
 /** What the build copies from art/room/ to dist/room/. */
-export const ROOM_ASSETS = ["scene.png", "loop.png"] as const;
+export const ROOM_ASSETS: readonly string[] = ["scene.png", "loop.png", "wake-main.png", "wake-side.png"];
 
 /** A screen's bounding box, for placing its button. */
 export function screenBox(s: Screen): { x: number; y: number; w: number; h: number } {
@@ -32,13 +39,40 @@ export function screenBox(s: Screen): { x: number; y: number; w: number; h: numb
  * cut lands on screen pixels only. `room` is the layer's box as it sits unzoomed; apply with
  * `transform-origin: 0 0`.
  */
-export function screenMatrix(s: Screen, room: { left: number; top: number; width: number }, view: { width: number; height: number }): [number, number, number, number, number, number] {
+export function screenMatrix(s: Screen, room: { left: number; top: number; width: number }, view: { width: number; height: number }): Matrix {
   const px = room.width / SCENE.w;
   const W = view.width * 1.02, H = view.height * 1.02, ox = (view.width - W) / 2, oy = (view.height - H) / 2;
   const U = (s.tr[0] - s.tl[0]) * px, V = (s.tr[1] - s.tl[1]) * px, Hh = (s.bl[1] - s.tl[1]) * px;
   const X0 = s.tl[0] * px, Y0 = s.tl[1] * px;
   const a = W / U, d = H / Hh, b = -d * (V / U), c = 0;
   return [a, b, c, d, ox - room.left - a * X0, oy - room.top - b * X0 - d * Y0];
+}
+
+export type Matrix = [number, number, number, number, number, number];
+export const IDENTITY: Matrix = [1, 0, 0, 1, 0, 0];
+
+/** cubic-bezier(.7, 0, .2, 1), the zoom's ease: slow to leave, slow to land. */
+function ease(t: number): number {
+  const x1 = 0.7, x2 = 0.2, y1 = 0, y2 = 1;
+  const bx = (s: number) => 3 * (1 - s) ** 2 * s * x1 + 3 * (1 - s) * s * s * x2 + s ** 3;
+  let lo = 0, hi = 1;
+  for (let i = 0; i < 30; i++) { const s = (lo + hi) / 2; if (bx(s) < t) lo = s; else hi = s; }
+  const s = (lo + hi) / 2;
+  return 3 * (1 - s) ** 2 * s * y1 + 3 * (1 - s) * s * s * y2 + s ** 3;
+}
+
+/**
+ * The zoom as evenly timed keyframes whose matrix entries move in a straight line, eased. A CSS
+ * transition from `none` to a slanted matrix() splits it into rotation, skew and scale, and the screen
+ * swings out of the window on the way; between keyframes this close, the split no longer shows.
+ */
+export function zoomKeyframes(from: Matrix, to: Matrix, n = 30): Matrix[] {
+  return Array.from({ length: n + 1 }, (_, k) => {
+    if (k === 0) return [...from] as Matrix;
+    if (k === n) return [...to] as Matrix;
+    const p = ease(k / n);
+    return from.map((v, i) => v + (to[i]! - v) * p) as Matrix;
+  });
 }
 
 /** Narrow: a phone, or any window taller than it is wide. The room is a banner there, never an overlay. */

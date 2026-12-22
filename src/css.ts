@@ -3,7 +3,7 @@ import { gridCss, GUTTER_PX, maxContentPx, COLS_WIDE } from "./grid.ts";
 
 import { bandedFill, RAMP } from "./wordmark.ts";
 import { mascotCss, MASCOT_COLS } from "./mascot.ts";
-import { SCENE, LOOP } from "./room.ts";
+import { SCENE, LOOP, WAKE } from "./room.ts";
 
 const themeVars = (theme: "dark" | "light"): string => {
   const p = PALETTES[theme];
@@ -154,8 +154,18 @@ pre, code, kbd, samp { font-family: inherit; font-size: 1em }
 .room-loop { background: url(/room/loop.png) 0 0 / ${LOOP.steps * 100}% 100% no-repeat; animation: room-loop ${LOOP.steps * LOOP.stepMs / 1000}s steps(${LOOP.steps}) infinite }
 @keyframes room-loop { to { background-position: ${+((LOOP.steps / (LOOP.steps - 1)) * 100).toFixed(6)}% 0 } }
 @media (prefers-reduced-motion: reduce) { .room-loop { animation: none } }
+/* The wake: while the camera flies into a screen its lines go out and it steps to the page's own
+   background, so the cut lands on the same colour. The main one runs backwards on exit. */
+.room-wake { position: absolute; background: 0 0 no-repeat; image-rendering: pixelated; pointer-events: none }
+${(["main", "side"] as const).map((m) => {
+    const w = WAKE[m], run = `room-wake ${w.frames * w.frameMs}ms steps(${w.frames}, jump-none)`;
+    return `.room-wake[data-mon=${m}] { background-image: url(/room/wake-${m}.png); background-size: ${w.frames * 100}% 100% }\n`
+      + `html.wake-${m} .room-wake[data-mon=${m}] { animation: ${run} forwards }\n`
+      + (m === "main" ? `html.wake-out .room-wake[data-mon=main] { animation: ${run} reverse forwards }\n` : "");
+  }).join("")}@keyframes room-wake { to { background-position: 100% 0 } }
 .room-mon { position: absolute; padding: 0; border: 0; background: transparent; cursor: pointer }
-.room-mon:focus-visible { outline: 2px solid #83c092; outline-offset: 2px }
+/* Focus is a tint inside the screen: the clip-path that cuts the button to its slant would cut an outline away. */
+.room-mon:focus-visible { outline: none; background: rgb(131 192 146 / .35) }
 /* The hint names a click and a key, which only the overlay has: hidden on the banner and without JS. */
 .room-hint { display: none; margin: 0; text-align: center }
 /* Wide screens: the room covers the window until the monitor is clicked; once entered this session
@@ -165,7 +175,7 @@ pre, code, kbd, samp { font-family: inherit; font-size: 1em }
   html.room .room-layer { position: fixed; inset: 0; z-index: 10; display: grid; place-items: center; margin: 0; overflow: hidden }
   html.room .room-frame { width: min(100vw, 100dvh * ${SCENE.w} / ${SCENE.h}); max-width: none; transform-origin: 0 0 }
   html.room .room-hint { display: block; position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%); padding: 6px 14px; color: #d3c6aa; background: #14191ce6; box-shadow: 3px 3px 0 #0e1214 }
-  html.room.zooming .room-frame { transition: transform 900ms cubic-bezier(.7, 0, .2, 1) }
+  html.room.zooming .room-hint { visibility: hidden }
   html.entered .room-layer { display: none }
 }
 /* man's status line, pinned to the bottom in reverse video, the way less draws it. */

@@ -4,7 +4,7 @@
 #   anim/<layer>/fNN.png  full-size frames of each animated layer      anim/timeline.json  the layer stack
 #   room-loop.gif         4x preview                                    anim/build.lua      -> room-anim.aseprite
 # Run after items.py:  python3 anim.py && aseprite -b --script anim/build.lua
-from PIL import Image
+from PIL import Image, ImageDraw
 import json, math, os
 import items as I
 
@@ -147,7 +147,66 @@ for t, f in enumerate(frames):
             if fp[x, y] != B[x, y]: op[x, y] = fp[x, y]
     sheet.paste(o, (t * W, 0))
 sheet.save(f"{OUT}/loop.png", optimize=True)
-json.dump({"scene": {"w": W, "h": H}, "steps": STEPS, "stepMs": MS, "main": geom["main"], "side": geom["side"]},
+# ---- the wake: as the camera flies into the main screen, its lines go out from the top, then the screen
+# steps (two hard steps, no fade) to the shell's own background, so the cut to the shell shows no jump.
+# Frame 0 is empty (the live loop shows through); the last frame is the terminal colour on every screen pixel.
+TERM, MID = "#272e33", "#23292d"          # TERM is the site's dark --bg (src/tokens.ts); the site's test pins it
+WAKE_MS = 80
+WAKE_STEPS = 5
+def hexrgb(h): return tuple(int(h[i:i + 2], 16) for i in (1, 3, 5))
+def wake_frames(base, g, which):
+    bp = base.load(); BGc = hexrgb("#1e2326")
+    # the screen's pixels exactly as items.py draws them (its polygon, same projection, same fill)
+    x0w, x1w, yw, z0w, z1w = I.SCREEN_WORLD[which]
+    drawn = Image.new("1", (W, H)); ImageDraw.Draw(drawn).polygon([I.P(x0w, yw, z0w), I.P(x1w, yw, z0w), I.P(x1w, yw, z1w), I.P(x0w, yw, z1w)], fill=1)
+    dp = drawn.load()
+    # a pixel is ON the screen when its centre is inside the parallelogram (the bezel's column is not)
+    (x0, y0), (x1, y1), hh = g["tl"], g["tr"], g["bl"][1] - g["tl"][1]
+    def on(x, y):
+        cx, cy = x + .5, y + .5
+        if not (x0 <= cx <= x1): return False
+        top = y0 + (cx - x0) * (y1 - y0) / (x1 - x0)
+        return top <= cy <= top + hh
+    CURSOR = hexrgb("#d3c6aa")
+    lit = {(x, y) for y in range(H) for x in range(W) if on(x, y) and bp[x, y][:3] != BGc and bp[x, y][3]}
+    cols = {bp[xy][:3] for xy in lit} | {BGc}
+    screen = [(x, y) for y in range(H) for x in range(W) if dp[x, y]]
+    covered = [xy for xy in screen if bp[xy][:3] not in cols | {CURSOR}]
+    if covered: raise SystemExit(f"wake check FAILED ({which}): {len(covered)} screen pixels are covered by something in front")
+    xs, ys = [x for x, _ in screen], [y for _, y in screen]
+    box = (min(xs), min(ys), max(xs) + 1, max(ys) + 1)
+    line_row = lambda x, y: round(y - g["tl"][1] - (x - g["tl"][0]) / 2)
+    rows = sorted({line_row(*xy) for xy in lit if bp[xy][:3] != CURSOR})
+    row = lambda x, y: rows[-1] if bp[x, y][:3] == CURSOR else line_row(x, y)   # the cursor goes with the last line
+    def paint(gone, col=None):
+        im = Image.new("RGBA", (box[2] - box[0], box[3] - box[1])); q = im.load()
+        for (x, y) in screen:
+            c = hexrgb(col) if col else (BGc if (x, y) not in lit or row(x, y) in rows[:gone] else bp[x, y][:3])
+            q[x - box[0], y - box[1]] = c + (255,)
+        return im
+    # the lines go out top first in WAKE_STEPS steps, whatever the screen's line count, so both screens keep one beat
+    groups = [rows[round(i * len(rows) / WAKE_STEPS):round((i + 1) * len(rows) / WAKE_STEPS)] for i in range(WAKE_STEPS)]
+    frames = [Image.new("RGBA", (box[2] - box[0], box[3] - box[1]))]      # 0: nothing, the loop shows
+    frames += [paint(sum(len(gr) for gr in groups[:k + 1])) for k in range(WAKE_STEPS)]
+    frames += [paint(0, MID), paint(0, TERM)]                              # two steps to the terminal
+    return box, frames
+wake = {}
+if os.path.exists(f"{OUT}/wake.png"): os.remove(f"{OUT}/wake.png")
+for which in ("main", "side"):
+    wbox, wframes = wake_frames(frames[0], geom[which], which)
+    ww, wh = wbox[2] - wbox[0], wbox[3] - wbox[1]
+    wsheet = Image.new("RGBA", (ww * len(wframes), wh))
+    for k, f in enumerate(wframes): wsheet.paste(f, (k * ww, 0))
+    wsheet.save(f"{OUT}/wake-{which}.png", optimize=True)
+    got = Image.open(f"{OUT}/wake-{which}.png").convert("RGBA")
+    last, first = got.crop(((len(wframes) - 1) * ww, 0, len(wframes) * ww, wh)), got.crop((0, 0, ww, wh))
+    if any(px[3] and px[:3] != hexrgb(TERM) for px in last.getdata()) or first.getbbox():
+        raise SystemExit(f"wake check FAILED ({which}): the last frame must be all terminal colour, the first empty")
+    print(f"wake check ({which}): {len(wframes)} frames of {ww}x{wh}, ends on {TERM}")
+    wake[which] = {"x": wbox[0], "y": wbox[1], "w": ww, "h": wh, "frames": len(wframes), "frameMs": WAKE_MS, "to": TERM}
+
+json.dump({"scene": {"w": W, "h": H}, "steps": STEPS, "stepMs": MS, "main": geom["main"], "side": geom["side"],
+           "wake": wake},
           open(f"{OUT}/geom.json", "w"), indent=1)
 # exactness: what the site draws (scene, then loop step t on top) must be the composed frame t, pixel for pixel
 got_scene, got_sheet = Image.open(f"{OUT}/scene.png").convert("RGBA"), Image.open(f"{OUT}/loop.png").convert("RGBA")
