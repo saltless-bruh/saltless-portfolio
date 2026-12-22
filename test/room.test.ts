@@ -1,6 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { existsSync, renameSync } from "node:fs";
+import { existsSync, statSync, mkdtempSync, copyFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { pathToFileURL, fileURLToPath } from "node:url";
 import { SCENE, SCREENS, LOOP, WAKE, screenMatrix, screenBox, zoomKeyframes, IDENTITY, ROOM_ASSETS, type Screen, type Pt } from "../src/room.ts";
 import { PALETTES } from "../src/tokens.ts";
 import { loadContent } from "../src/content.ts";
@@ -40,16 +43,18 @@ test("the zoom straightens the screen onto the window, with 2% to spare", () => 
 
 test("the build ships the room's art, and fails loudly without it", async () => {
   const { build } = await import("../src/build.ts");
-  await build();
-  for (const name of ROOM_ASSETS) assert.ok(existsSync(new URL(`../dist/room/${name}`, import.meta.url)), `dist/room/${name} missing`);
-  const art = new URL("../art/room/scene.png", import.meta.url), away = new URL("../art/room/scene.png.away", import.meta.url);
-  renameSync(art, away);
-  try {
-    await assert.rejects(build(), /art\/room\/scene\.png is missing/);
-  } finally {
-    renameSync(away, art);
-  }
-  await build();
+  // Each build here goes to a folder of its own: test files run in parallel, and one emptying dist/
+  // (or moving the repo's art away) under another was the deploy tests' old flake.
+  const out = pathToFileURL(mkdtempSync(join(tmpdir(), "room-out-")) + "/");
+  const repoDist = new URL("../dist/index.html", import.meta.url), before = existsSync(repoDist) ? statSync(repoDist).mtimeMs : -1;
+  await build(undefined, { out });
+  for (const name of ROOM_ASSETS) assert.ok(existsSync(new URL(`room/${name}`, out)), `room/${name} missing`);
+  assert.equal(existsSync(repoDist) ? statSync(repoDist).mtimeMs : -1, before, "the repo's dist/ is not touched");
+  const art = pathToFileURL(mkdtempSync(join(tmpdir(), "room-art-")) + "/");
+  for (const name of ROOM_ASSETS.filter((n) => n !== "scene.png")) copyFileSync(new URL(`../art/room/${name}`, import.meta.url), new URL(name, art));
+  await assert.rejects(build(undefined, { out, art }), /art\/room\/scene\.png is missing/);
+  assert.ok(existsSync(new URL("../art/room/scene.png", import.meta.url)), "the repo's art stays where it is");
+  rmSync(fileURLToPath(out), { recursive: true }); rmSync(fileURLToPath(art), { recursive: true });
 });
 
 test("the room's words say how to get in, without a dash", () => {
@@ -105,7 +110,7 @@ test("the monitors are labelled buttons, placed where the scene draws them", asy
     assert.ok(b, `${which} button`);
     const m = screenBox(SCREENS[which]);
     for (const part of [`left:calc(${m.x}/${SCENE.w}*100%)`, `top:calc(${m.y}/${SCENE.h}*100%)`, `width:calc(${m.w}/${SCENE.w}*100%)`, `height:calc(${m.h}/${SCENE.h}*100%)`]) assert.ok(b![1]!.includes(part), `${which}: ${part}`);
-    const clip = /clip-path:polygon\(([^)]+)\)/.exec(b![1]!);
+    const clip = /--clip:polygon\(([^)]+)\)/.exec(b![1]!);
     assert.ok(clip, `${which}: clipped to the slanted screen`);
     const pts = clip![1]!.split(",").map((p) => p.trim().split(/\s+/).map(parseFloat));
     assert.equal(pts.length, 4, `${which}: four corners`);
@@ -182,12 +187,13 @@ test("the room's controls are declared before bootShell runs, so the bundler's v
 
 test("review fix: while the room is up only Enter is the room's; shortcuts and other keys pass", async () => {
   const { roomKey } = await import("../src/room.ts");
-  const k = (key: string, mods: Partial<{ ctrlKey: boolean; metaKey: boolean; altKey: boolean }> = {}) => roomKey({ key, ctrlKey: false, metaKey: false, altKey: false, ...mods });
+  const k = (key: string, mods: Partial<{ ctrlKey: boolean; metaKey: boolean; altKey: boolean; repeat: boolean }> = {}) => roomKey({ key, ctrlKey: false, metaKey: false, altKey: false, repeat: false, ...mods });
   assert.equal(k("Enter"), "enter");
   for (const [key, mods] of [["r", { ctrlKey: true }], ["f", { ctrlKey: true }], ["+", { ctrlKey: true }], ["0", { metaKey: true }], ["ArrowLeft", { altKey: true }], ["F5", {}], ["Tab", {}], ["a", {}]] as const) {
     assert.equal(k(key, mods), "pass", `${key} must reach the browser`);
   }
   assert.equal(k("Enter", { ctrlKey: true }), "pass", "a modified Enter is the browser's");
+  assert.equal(k("Enter", { repeat: true }), "pass", "a held Enter (the one that typed `exit`) does not go straight back in");
 });
 
 test("review fix: if the page's script never brings the room to life, the gate takes the room down", async () => {
@@ -260,6 +266,9 @@ test("the client draws nothing per frame and zooms with the straightening matrix
   assert.match(src, /frame\.animate\(/, "as one keyframed animation");
   assert.match(src, /classList\.add\(`wake-\$\{which\}`\)/, "the screen flown into wakes on the way in");
   assert.match(src, /classList\.add\("zooming", "wake-out"\)/, "and runs backwards on exit");
+  const out = /const zoomOut = \(\) => \{([\s\S]*?)\n  \};/.exec(src)![1]!;
+  assert.match(out, /busy = true/, "no way in while the camera pulls out: it would aim from a moving box");
+  assert.match(/const land = \(\) => \{([^\n]*)\}/.exec(src)![1]!, /busy = false/, "landing frees the room again");
   assert.match(src, /matches\(":hover, :focus-visible"\)/, "a screen already blank goes on from blank");
   assert.match(src, /classList\.add\("wake-hot"\)/);
 });
@@ -316,4 +325,19 @@ test("each screen's wake layer sits on it, steps on the way in, and the main one
   assert.match(s, /\.room-wake \{[^}]*background: 0 0 no-repeat/);
   assert.match(s, /@keyframes room-wake \{ to \{ background-position: 100% 0 \} \}/);
   assert.doesNotMatch(s, /\.room-frame \{ transition/, "the zoom is the client's keyframed flight, not a CSS transition that curves");
+});
+
+test("on the phone banner each monitor is a tap target of at least 24 px; the slant clip is the overlay's", async () => {
+  const { css } = await import("../src/css.ts");
+  const { shellHtml } = await import("../src/html.ts");
+  const s = css(""), html = shellHtml(loadContent(), "", { dir: true, kids: {} });
+  assert.doesNotMatch(html, /class="room-mon"[^>]*clip-path:/, "an inline clip would also cut the banner's bigger target");
+  const wide = /@media \(min-width: 720px\) and \(min-aspect-ratio: 1\/1\) \{([\s\S]*?)\n\}/.exec(s)![1]!;
+  assert.match(wide, /html\.room \.room-mon \{ clip-path: var\(--clip\) \}/);
+  assert.match(s, /\.room-mon::before \{[^}]*width: max\(100%, 24px\)[^}]*height: max\(100%, 24px\)/);
+  assert.match(wide, /html\.room \.room-mon::before \{ content: none \}/, "the overlay keeps the exact slant");
+  // the two grown targets never overlap, down to a 280 px wide banner
+  const px = 280 / SCENE.w, m = screenBox(SCREENS.main), sd = screenBox(SCREENS.side);
+  const sideLeft = (sd.x + sd.w / 2) * px - Math.max(sd.w * px, 24) / 2;
+  assert.ok(sideLeft > (m.x + m.w) * px, `side target starts at ${sideLeft.toFixed(1)} px, main ends at ${((m.x + m.w) * px).toFixed(1)} px`);
 });

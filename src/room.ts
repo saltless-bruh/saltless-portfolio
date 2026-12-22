@@ -89,6 +89,7 @@ export function planEnter(which: "main" | "side", reduced: boolean): { animate: 
  * so reload, find, page zoom, back and Tab keep working (focus is not in the shell's input then, so
  * nothing types into it).
  */
-export function roomKey(e: { key: string; ctrlKey: boolean; metaKey: boolean; altKey: boolean }): "enter" | "pass" {
-  return e.key === "Enter" && !e.ctrlKey && !e.metaKey && !e.altKey ? "enter" : "pass";
+export function roomKey(e: { key: string; ctrlKey: boolean; metaKey: boolean; altKey: boolean; repeat: boolean }): "enter" | "pass" {
+  // A held Enter repeats: the one that ran `exit` must not take the room straight back in.
+  return e.key === "Enter" && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey ? "enter" : "pass";
 }

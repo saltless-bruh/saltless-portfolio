@@ -169,6 +169,9 @@ ${(["main", "side"] as const).map((m) => {
   }).join("")}html.wake-hot .room-wake[data-mon] { animation-delay: -${WAKE.main.blank * WAKE.main.frameMs}ms }
 @keyframes room-wake { to { background-position: 100% 0 } }
 .room-mon { position: absolute; padding: 0; border: 0; background: transparent; cursor: pointer }
+/* On the banner a monitor is small (the side screen is 9 art pixels wide), so its tap target grows to
+   at least 24 px round its centre. The overlay clips each button to its slanted screen instead. */
+.room-mon::before { content: ""; position: absolute; left: 50%; top: 50%; width: max(100%, 24px); height: max(100%, 24px); transform: translate(-50%, -50%) }
 /* Focus is a tint inside the screen: the clip-path that cuts the button to its slant would cut an outline away. */
 .room-mon:focus-visible { outline: none; background: rgb(131 192 146 / .35) }
 /* The hint names a click and a key, which only the overlay has: hidden on the banner and without JS. */
@@ -181,6 +184,8 @@ ${(["main", "side"] as const).map((m) => {
   html.room .room-frame { width: min(100vw, 100dvh * ${SCENE.w} / ${SCENE.h}); max-width: none; transform-origin: 0 0 }
   html.room .room-hint { display: block; position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap }
   html.room .room-glow { display: block }
+  html.room .room-mon { clip-path: var(--clip) }
+  html.room .room-mon::before { content: none }
   html.entered .room-layer { display: none }
 }
 /* man's status line, pinned to the bottom in reverse video, the way less draws it. */

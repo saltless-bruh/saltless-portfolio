@@ -35,7 +35,7 @@ function roomHtml(c: Content): string {
   const mon = (which: "main" | "side", label: string) => {
     const s = SCREENS[which], m = screenBox(s);
     const at = ([x, y]: [number, number]) => `${+(((x - m.x) / m.w) * 100).toFixed(4)}% ${+(((y - m.y) / m.h) * 100).toFixed(4)}%`;
-    return `<button class="room-mon" data-mon="${which}" aria-label="${esc(label)}" style="left:${pct(m.x, SCENE.w)};top:${pct(m.y, SCENE.h)};width:${pct(m.w, SCENE.w)};height:${pct(m.h, SCENE.h)};clip-path:polygon(${[s.tl, s.tr, s.br, s.bl].map(at).join(", ")})"></button>`;
+    return `<button class="room-mon" data-mon="${which}" aria-label="${esc(label)}" style="left:${pct(m.x, SCENE.w)};top:${pct(m.y, SCENE.h)};width:${pct(m.w, SCENE.w)};height:${pct(m.h, SCENE.h)};--clip:polygon(${[s.tl, s.tr, s.br, s.bl].map(at).join(", ")})"></button>`;
   };
   const wake = (which: "main" | "side") => {
     const w = WAKE[which];

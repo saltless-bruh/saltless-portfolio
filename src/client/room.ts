@@ -25,7 +25,7 @@ export function bootRoom(opts: { onEnter: () => void }): { zoomOut: () => void }
     flight = frame.animate(zoomKeyframes(from, to).map((m) => ({ transform: `matrix(${m.join(", ")})` })), { duration: 900, easing: "linear", fill: "forwards" });
     return flight;
   };
-  const land = () => { flight?.cancel(); flight = null; frame.style.transform = ""; root.classList.remove("zooming", "wake-main", "wake-side", "wake-out", "wake-hot"); };
+  const land = () => { flight?.cancel(); flight = null; frame.style.transform = ""; root.classList.remove("zooming", "wake-main", "wake-side", "wake-out", "wake-hot"); busy = false; };
   const aim = (which: "main" | "side"): Matrix => {
     const r = frame.getBoundingClientRect();
     return screenMatrix(SCREENS[which], { left: r.left, top: r.top, width: r.width }, { width: innerWidth, height: innerHeight });
@@ -59,7 +59,6 @@ export function bootRoom(opts: { onEnter: () => void }): { zoomOut: () => void }
       root.classList.remove("room");
       root.classList.add("entered");
       land();
-      busy = false;
       opts.onEnter();
     }, plan.animate ? 820 : 0);
   };
@@ -76,10 +75,9 @@ export function bootRoom(opts: { onEnter: () => void }): { zoomOut: () => void }
     enter("main");
   }, true);
   // Back from napping: the browser restores this page as it was left, zoomed into a monitor with
-  // `busy` set. Put the room back as it was before the click.
+  // `busy` set. Put the room back as it was before the click (land frees it).
   addEventListener("pageshow", (e) => {
     if (!e.persisted) return;
-    busy = false;
     land();
   });
   // Turned narrow while the room was up (a resize, a rotation): drop to the banner, shell live.
@@ -99,6 +97,7 @@ export function bootRoom(opts: { onEnter: () => void }): { zoomOut: () => void }
     root.classList.remove("entered");
     root.classList.add("room");
     if (reduced) { land(); return; }
+    busy = true;   // no way in until it lands: aim() would measure a box still in flight
     root.classList.add("zooming", "wake-out");               // the screen runs its wake backwards
     fly(aim("main"), IDENTITY).finished.then(land, () => { /* cancelled by a newer flight */ });
   };

@@ -16,7 +16,8 @@ import { resumeRows, privacyRows, contactRows, nappingCfg } from "./screens.ts";
 import { ROOM_ASSETS } from "./room.ts";
 import { nappingRows, statusRight, workingRuns, SPINNER } from "./napping.ts";
 
-const OUT = new URL("../dist/", import.meta.url);
+const DIST = new URL("../dist/", import.meta.url);
+const ROOM_ART = new URL("../art/room/", import.meta.url);
 
 /**
  * Empties the output folder but keeps the folder, so a server pointed at it keeps working. The build
@@ -74,8 +75,13 @@ export type BuildResult = { html: string; bytes: number; scriptBytes: number; gl
  * cannot run `.ts`, which is the whole reason a bundler is in this repo and is not in the
  * profile's (ADR 0001, retiring the profile ADR 0003 consequence).
  */
-export async function build(content?: Content): Promise<BuildResult> {
+/**
+ * `out` and `art` default to the repo's dist/ and art/room/. Tests pass folders of their own: test files
+ * run in parallel, and one build emptying the shared dist/ under another file's reads was a flake.
+ */
+export async function build(content?: Content, where: { out?: URL; art?: URL } = {}): Promise<BuildResult> {
   const c = content ?? loadContent();
+  const OUT = where.out ?? DIST, ART = where.art ?? ROOM_ART;
 
   // Every row of the composed screen, checked before anything is written: `assertFits` catches two
   // runs colliding on one row, which is the failure a column-positioned layout actually has.
@@ -128,11 +134,12 @@ export async function build(content?: Content): Promise<BuildResult> {
     mkdirSync(dir, { recursive: true });
     writeFileSync(new URL("index.html", dir), readerHtml(c, readerFont, d.title, body, ["ops", ...d.path].join("/")));
   }
-  // The room's art: the scene and the cat's frames. A missing file is a broken entrance, so it stops
-  // the build rather than shipping a page that points at nothing.
+  // The room's art (ROOM_ASSETS: the scene, its loop, the light round the monitors and each screen's
+  // wake). A missing file is a broken entrance, so it stops the build rather than shipping a page that
+  // points at nothing.
   mkdirSync(new URL("room/", OUT), { recursive: true });
   for (const name of ROOM_ASSETS) {
-    const from = new URL(`../art/room/${name}`, import.meta.url);
+    const from = new URL(name, ART);
     if (!existsSync(from)) throw new Error(`art/room/${name} is missing`);
     copyFileSync(from, new URL(`room/${name}`, OUT));
   }

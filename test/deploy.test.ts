@@ -36,19 +36,33 @@ test("the deploy runs only after tests, typecheck and a clean build pass, on Nod
   assert.match(wf, /permissions:\s*\n\s*contents: read/);
 });
 
+// One build for this file, in a folder of its own: test files run in parallel, and another file's
+// build emptying the shared dist/ mid-read was this file's old flake.
+let built: Promise<URL> | null = null;
+const site = (): Promise<URL> => (built ??= (async () => {
+  const { mkdtempSync } = await import("node:fs");
+  const { tmpdir } = await import("node:os");
+  const { join } = await import("node:path");
+  const { pathToFileURL } = await import("node:url");
+  const { build } = await import("../src/build.ts");
+  const out = pathToFileURL(mkdtempSync(join(tmpdir(), "deploy-out-")) + "/");
+  await build(undefined, { out });
+  return out;
+})());
+
 test("help never lists a route with no page behind it", async () => {
   const { loadContent } = await import("../src/content.ts");
   const { existsSync } = await import("node:fs");
-  const { build } = await import("../src/build.ts");
-  await build();
-  for (const s of loadContent().screens) assert.ok(existsSync(new URL(`../dist/${s.cmd}/index.html`, import.meta.url)), `${s.cmd} is in help but 404s`);
+  const out = await site();
+  for (const s of loadContent().screens) assert.ok(existsSync(new URL(`${s.cmd}/index.html`, out)), `${s.cmd} is in help but 404s`);
 });
 
 test("no page carries the tmux window bar any more", async () => {
   const { readFileSync, readdirSync } = await import("node:fs");
-  const pages = readdirSync(new URL("../dist/", import.meta.url), { recursive: true }).map(String).filter((f) => f.endsWith(".html"));
+  const out = await site();
+  const pages = readdirSync(out, { recursive: true }).map(String).filter((f) => f.endsWith(".html"));
   assert.ok(pages.length > 5);
-  for (const f of pages) assert.doesNotMatch(readFileSync(new URL(`../dist/${f}`, import.meta.url), "utf8"), /class="row bar|0:shell/, f);
+  for (const f of pages) assert.doesNotMatch(readFileSync(new URL(f, out), "utf8"), /class="row bar|0:shell/, f);
 });
 
 test("the MOTD shows no placeholder that will never fill (gpu/model went with telemetry)", async () => {

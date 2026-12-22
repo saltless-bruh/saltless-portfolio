@@ -1,5 +1,11 @@
 # The room: lazie.dev's home becomes the sleeping operator's bedroom (design, 2026-11-21)
 
+> **Superseded in part (2026-12-22).** The scene, the cat and the LED parts are replaced by
+> `2026-12-22-room-iso-design.md` (an isometric room drawn per item, one stepped 6 s loop). Since then,
+> on the owner's word: the zoom ends on a screen that steps to the page's own colour, and the hint
+> line is gone, replaced by a light round the monitors and a screen that goes blank on hover. The way
+> in described here (click / Enter, zoom, cut to the shell, `exit` zooms out, narrow = banner) still holds.
+
 ## Intent
 
 The owner's verdict on the shipped site: "a-okay, just a bit boring". The ask was to "bring it big",
