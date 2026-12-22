@@ -58,6 +58,10 @@ export type NappingContent = {
 };
 
 export type Content = {
+  /** The site's public address, with no trailing slash: previews and canonical links must be absolute. */
+  site: string;
+  /** What a search result or a shared link says about each page (`/` says `intro.line`), and the card's alt text. */
+  share: Record<"cardAlt" | "resume" | "napping" | "privacy" | "contact" | "notFound", string>;
   handle: string;
   login: string;
   version: string;
@@ -320,7 +324,14 @@ export function validateContent(raw: unknown): Content {
     note: arr(ct.note, "contact.note").map((v, i) => str(v, `contact.note[${i}]`)),
   };
 
+  const site = str(c.site, "site");
+  if (!/^https:\/\/[^/\s]+$/.test(site)) throw new Error("content.json: site must be an https address with no path or trailing slash");
+  const sh = obj(c.share, "share");
+  const share = Object.fromEntries((["cardAlt", "resume", "napping", "privacy", "contact", "notFound"] as const)
+    .map((k) => [k, str(sh[k], `share.${k}`)])) as Content["share"];
   const out: Content = {
+    site,
+    share,
     handle: str(c.handle, "handle"),
     login: str(c.login, "login"),
     version: str(c.version, "version"),

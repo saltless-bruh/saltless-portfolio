@@ -6,6 +6,15 @@
     "line": "breaks systems, trains models, learns k8s. my sleep refuses to fine-tune.",
     "title": "pentester → ai engineer"
   },
+  "site": "https://portfolio.lazie.workers.dev",
+  "share": {
+    "cardAlt": "LAZIE, pentester to ai engineer: a pixel-art room with the lights off, lit by two monitors, a cat asleep on the server rack beside them",
+    "resume": "Resume of a pentester training as an AI engineer: jobs, a whitebox pentest, security tools and LLM agent projects, honors, certs and education.",
+    "napping": "A pretend agent CLI with real projects behind it: the LLM agents and local-model tools LAZIE builds, and how each one works.",
+    "privacy": "What this site records about its visitors, in a few lines.",
+    "contact": "How to reach LAZIE: email, GitHub, LinkedIn and Telegram.",
+    "notFound": "No page lives at this address."
+  },
   "prompt": {
     "user": "chill",
     "host": "root"
@@ -464,18 +473,6 @@
         "",
         "the reason is small and honest. three people typing blog is the",
         "cheapest research available about what to build next."
-      ]
-    },
-    {
-      "heading": "when telemetry lands",
-      "lines": [
-        "the numbers will come from one machine, pushed out by it on a fixed",
-        "cadence. nothing reaches in to ask.",
-        "",
-        "they are bucketed rather than instantaneous, and derived rather",
-        "than read: no hostname, no kernel, no address, no paths. a steady",
-        "stream of precise values would publish a sleep schedule, which is",
-        "worth more to a stranger than any of it is to you."
       ]
     },
     {

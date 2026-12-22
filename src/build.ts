@@ -13,7 +13,7 @@ import { motdRows } from "./motd.ts";
 import { promptRows } from "./shell.ts";
 import { readerHtml, shellHtml, screenHtml, nappingHtml, notFoundHtml } from "./html.ts";
 import { resumeRows, privacyRows, contactRows, nappingCfg } from "./screens.ts";
-import { ROOM_ASSETS, SITE_ICONS } from "./room.ts";
+import { CARD, ROOM_ASSETS, SITE_ICONS } from "./room.ts";
 import { nappingRows, statusRight, workingRuns, SPINNER } from "./napping.ts";
 
 const DIST = new URL("../dist/", import.meta.url);
@@ -132,7 +132,7 @@ export async function build(content?: Content, where: { out?: URL; art?: URL } =
   for (const { d, html: body } of rendered) {
     const dir = new URL(`.${d.href}/`, OUT);
     mkdirSync(dir, { recursive: true });
-    writeFileSync(new URL("index.html", dir), readerHtml(c, readerFont, d.title, body, ["ops", ...d.path].join("/")));
+    writeFileSync(new URL("index.html", dir), readerHtml(c, readerFont, d.title, body, ["ops", ...d.path].join("/"), { text: d.about, href: d.href }));
   }
   // The room's art (ROOM_ASSETS: the scene, its loop, the light round the monitors and each screen's
   // wake). A missing file is a broken entrance, so it stops the build rather than shipping a page that
@@ -143,7 +143,7 @@ export async function build(content?: Content, where: { out?: URL; art?: URL } =
     if (!existsSync(from)) throw new Error(`art/room/${name} is missing`);
     copyFileSync(from, new URL(`room/${name}`, OUT));
   }
-  for (const name of SITE_ICONS) {
+  for (const name of [...SITE_ICONS, CARD.file]) {
     const from = new URL(name, ART);
     if (!existsSync(from)) throw new Error(`art/room/${name} is missing`);
     copyFileSync(from, new URL(name, OUT));

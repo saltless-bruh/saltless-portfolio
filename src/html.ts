@@ -11,7 +11,7 @@ import { startupRows, exchangeRows, nappingRows, AGENT_INPUT_COL, statusRight } 
 import { mascotSvg } from "./mascot.ts";
 import { PROMPT as AGENT_PROMPT } from "./napping.ts";
 import type { Row } from "./rows.ts";
-import { SCREENS, SCENE, NARROW, WAKE, screenBox } from "./room.ts";
+import { CARD, SCREENS, SCENE, NARROW, WAKE, screenBox } from "./room.ts";
 
 /**
  * Every page, before first paint: a session that entered through the room (which is night) stays
@@ -59,13 +59,24 @@ function roomHtml(c: Content): string {
 const esc = (s: string): string =>
   s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
+/** What a page says of itself to a search engine or a link preview. No `path`: it has no one address (404). */
+type About = { text: string; path?: string };
+
+/** Every address is absolute: whatever fetches a preview has no page to resolve a relative one against. */
+function shareTags(c: Content, title: string, about: About): string {
+  const og = (key: string, value: string | number) => `<meta property="og:${key}" content="${esc(String(value))}">\n`;
+  const url = about.path === undefined ? undefined : `${c.site}${about.path}`;
+  return `<meta name="description" content="${esc(about.text)}">
+${url ? `<link rel="canonical" href="${esc(url)}">\n${og("url", url)}` : ""}${og("type", "website")}${og("site_name", c.handle)}${og("title", title)}${og("description", about.text)}${og("image", `${c.site}/${CARD.file}`)}${og("image:width", CARD.w)}${og("image:height", CARD.h)}${og("image:alt", c.share.cardAlt)}<meta name="twitter:card" content="summary_large_image">`;
+}
+
 /**
  * The Shell as a real document (ADR 0001 here): the content is in the first response, and the
  * client script attaches behaviour to this same DOM afterwards. That is what makes 400ms possible,
  * and it is also the plain linear presentation a full-screen terminal interface owes a screen
  * reader, so there is no second accessible version to build or to let rot.
  */
-function doc(c: Content, font: string, title: string, bodyHtml: string, cfg: string, head = ""): string {
+function doc(c: Content, font: string, title: string, about: About, bodyHtml: string, cfg: string, head = ""): string {
   return `<!doctype html>
 <html lang="en">
 <meta charset="utf-8">
@@ -74,7 +85,7 @@ ${THEME_GATE}
 <link rel="icon" href="/favicon.ico" sizes="any">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 ${head}<title>${esc(title)}</title>
-<meta name="description" content="${esc(c.intro.line)}">
+${shareTags(c, title, about)}
 <style>${css(font)}</style>
 <body>
 <div class="screen">
@@ -127,7 +138,7 @@ ${renderRowsHtml(exchangeRows(cfg, cfg.boot, "boot"))}
   <label class="io" for="io">command</label>
   <input class="io" id="io" autocomplete="off" autocapitalize="off" autocorrect="off"
          spellcheck="false" enterkeyhint="go">`;
-  return doc(c, font, `napping \u00b7 ${c.handle}`, body, config(c, "napping"));
+  return doc(c, font, `napping \u00b7 ${c.handle}`, { text: c.share.napping, path: "/napping/" }, body, config(c, "napping"));
 }
 
 /** A focused screen: content, then the window bar, then the way back out. */
@@ -153,14 +164,14 @@ export function screenHtml(c: Content, font: string, cmd: StaticScreen): string 
 ${cmd === "resume" ? `${art("cv")}\n` : ""}${renderRowsHtml(rows)}
     <a class="pager" href="/">${esc(`Manual page ${cmd}(1) (press q to quit)`)}</a>
   </main>`;
-  return doc(c, font, `${cmd} \u00b7 ${c.handle}`, body, config(c, cmd));
+  return doc(c, font, `${cmd} \u00b7 ${c.handle}`, { text: c.share[cmd], path: `/${cmd}/` }, body, config(c, cmd));
 }
 
 /**
  * A document from `ops/`, rendered: the page `cat file.md` opens. A focused screen, so `q` or Esc
  * goes back to the shell, and its own address, so a writeup can be linked straight from a CV.
  */
-export function readerHtml(c: Content, font: string, title: string, bodyHtml: string, path: string): string {
+export function readerHtml(c: Content, font: string, title: string, bodyHtml: string, path: string, about: { text: string; href: string }): string {
   const body = `  <main class="term reader" id="term">
     <div class="row"><span class="muted" style="--c:0">${esc(`cat ${path}`)}</span></div>
     <article class="md">
@@ -169,7 +180,7 @@ ${bodyHtml}
     <div class="row"></div>
     <div class="row"><span class="muted" style="--c:0">q / Esc · back to the shell</span></div>
   </main>`;
-  return doc(c, font, `${title} \u00b7 ${c.handle}`, body, config(c, "reader"));
+  return doc(c, font, `${title} \u00b7 ${c.handle}`, { text: about.text || `${title}: a file from ${c.handle}'s ops folder.`, path: `${about.href}/` }, body, config(c, "reader"));
 }
 
 /**
@@ -186,7 +197,7 @@ ${renderRowsHtml([
   ])}
 ${art("box")}
   </main>`;
-  return doc(c, font, `404 · ${c.handle}`, body, config(c, "404"));
+  return doc(c, font, `404 · ${c.handle}`, { text: c.share.notFound }, body, config(c, "404"));
 }
 
 /**
@@ -238,7 +249,7 @@ ${prompt}
   <label class="io" for="io">command</label>
   <input class="io" id="io" autocomplete="off" autocapitalize="off" autocorrect="off"
          spellcheck="false" enterkeyhint="go" aria-describedby="hint">`;
-  return doc(c, fontWoff2Base64, `${c.handle} \u00b7 ${c.intro.title}`, body, config(c, null, fs, s.prompt), `${ROOM_GATE}\n${BOOT_GATE}\n<style>${bootCss(s)}</style>\n`);
+  return doc(c, fontWoff2Base64, `${c.handle} \u00b7 ${c.intro.title}`, { text: c.intro.line, path: "/" }, body, config(c, null, fs, s.prompt), `${ROOM_GATE}\n${BOOT_GATE}\n<style>${bootCss(s)}</style>\n`);
 }
 
 

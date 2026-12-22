@@ -29,6 +29,9 @@ export const ROOM_ASSETS: readonly string[] = ["scene.png", "loop.png", "glow.pn
 /** Made by the same art step (the room's sleeping cat), but served from the site's root, where browsers look. */
 export const SITE_ICONS: readonly string[] = ["favicon.ico", "apple-touch-icon.png"];
 
+/** The picture a shared link shows, drawn by art/room-iso/card.py: its size is stated in every page's tags. */
+export const CARD = { file: "card.png", w: 1200, h: 630 } as const;
+
 /** A screen's bounding box, for placing its button. */
 export function screenBox(s: Screen): { x: number; y: number; w: number; h: number } {
   const xs = [s.tl[0], s.tr[0], s.br[0], s.bl[0]], ys = [s.tl[1], s.tr[1], s.br[1], s.bl[1]];

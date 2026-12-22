@@ -6,7 +6,7 @@ import type { Node } from "./client/fs.ts";
  * documents a visitor can `ls` and `cat`; images beside them are assets the reader shows; anything
  * else is ignored. Adding a writeup is adding a file here, and nothing else.
  */
-export type OpsDoc = { path: string[]; dir: string[]; href: string; title: string; src: string };
+export type OpsDoc = { path: string[]; dir: string[]; href: string; title: string; about: string; src: string };
 export type OpsAsset = { path: string[]; file: URL };
 
 const ASSET = /\.(png|jpe?g|gif|webp|svg)$/i;
@@ -14,6 +14,25 @@ const ASSET = /\.(png|jpe?g|gif|webp|svg)$/i;
 /** An address segment: lowercase, spaces to dashes, nothing a URL would need escaping for. */
 export const slug = (name: string): string =>
   name.replace(/\.md$/i, "").toLowerCase().replace(/\s+/g, "-").replace(/[^a-z0-9._-]/g, "");
+
+/** The longest description a preview or a search result shows whole, more or less. */
+const ABOUT_MAX = 200;
+
+/**
+ * The first paragraph of plain prose, as plain text: what a shared link says about the file. Headings,
+ * tag lines, tables, lists, quotes and images are not prose; a file with none gets "".
+ */
+function firstParagraph(prose: string): string {
+  const para = prose.split(/\n\s*\n/).map((p) => p.trim()).find((p) => p && !/^(#|\||`|>|!\[|[-*+]\s|\d+\.\s|\[[^\]]*\]\([^)]*\)$)/.test(p));
+  if (!para) return "";
+  const text = para
+    .replace(/!\[\[[^\]]*\]\]|!\[[^\]]*\]\([^)]*\)/g, "")
+    .replace(/\[\[(?:[^\]|]*\|)?([^\]]*)\]\]/g, "$1")
+    .replace(/\[([^\]]*)\]\([^)]*\)/g, "$1")
+    .replace(/[*`]/g, "").replace(/\s+/g, " ").trim();
+  if (text.length <= ABOUT_MAX) return text;
+  return `${text.slice(0, ABOUT_MAX - 1).replace(/\s+\S*$/, "")}…`;
+}
 
 export function readOps(root: URL): { tree: Node; docs: OpsDoc[]; assets: OpsAsset[] } {
   const docs: OpsDoc[] = [];
@@ -40,7 +59,7 @@ export function readOps(root: URL): { tree: Node; docs: OpsDoc[]; assets: OpsAss
         const prose = src.replace(/^(```|~~~)[^\n]*\n[\s\S]*?^\1[ \t]*$/gm, "");
         const heading = /^#\s+(.+)$/m.exec(prose)?.[1];
         const title = heading ? heading.replace(/[*_`]/g, "").replace(/\s+/g, " ").trim() : name.replace(/\.md$/i, "");
-        docs.push({ path: [...at, name], dir: at, href, title, src });
+        docs.push({ path: [...at, name], dir: at, href, title, about: firstParagraph(prose), src });
         kids[name] = { dir: false, href };
       } else if (ASSET.test(name)) {
         assets.push({ path: [...at, name], file: url });
