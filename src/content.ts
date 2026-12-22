@@ -6,14 +6,17 @@ export type BootState = "ok" | "failed" | "note";
 export type BootLine = { state: BootState; text: string };
 export type ScreenEntry = { cmd: string; blurb: string };
 export type StackRow = { label: string; items: string[] };
-export type Repo = { name: string; blurb: string };
+/** `href` only for a repo outside the owner's own account; `did` is the depth under the one-line blurb. */
+export type Repo = { name: string; blurb: string; did: string[]; href?: string };
 export type Lane = { label: string; repos: Repo[] };
 export type Link = { label: string; href: string };
-export type Job = { role: string; org: string; dates: string; did: string[] };
+export type Job = { role: string; org: string; dates: string; about: string; did: string[] };
+/** A test whose report is published here: `href` is this site's own page, never the lab's. */
+export type Pentest = { name: string; href: string; meta: string; did: string[] };
 export type Honor = { text: string; href?: string };
 export type Cert = { name: string; state: string };
 export type Resume = {
-  role: string[]; experience: Job[]; lanes: Lane[]; honors: Honor[]; certs: Cert[];
+  role: string[]; experience: Job[]; testing: Pentest[]; lanes: Lane[]; honors: Honor[]; certs: Cert[];
   stack: StackRow[]; education: string[]; links: Link[];
 };
 export type Section = { heading: string; lines: string[] };
@@ -166,7 +169,13 @@ export function validateContent(raw: unknown): Content {
     experience: arr(r.experience, "resume.experience").map((v, i) => {
       const o = obj(v, `resume.experience[${i}]`);
       const k = (f: string) => str(o[f], `resume.experience[${i}].${f}`);
-      return { role: k("role"), org: k("org"), dates: k("dates"), did: arr(o.did, `resume.experience[${i}].did`).map((x, j) => str(x, `resume.experience[${i}].did[${j}]`)) };
+      return { role: k("role"), org: k("org"), dates: k("dates"), about: k("about"), did: arr(o.did, `resume.experience[${i}].did`).map((x, j) => str(x, `resume.experience[${i}].did[${j}]`)) };
+    }),
+    testing: arr(r.testing, "resume.testing").map((v, i) => {
+      const o = obj(v, `resume.testing[${i}]`);
+      const k = (f: string) => str(o[f], `resume.testing[${i}].${f}`);
+      if (!k("href").startsWith("/ops/")) throw new Error(`content.json: resume.testing[${i}].href must be a page under /ops/`);
+      return { name: k("name"), href: k("href"), meta: k("meta"), did: arr(o.did, `resume.testing[${i}].did`).map((x, j) => str(x, `resume.testing[${i}].did[${j}]`)) };
     }),
     honors: arr(r.honors, "resume.honors").map((v, i) => {
       const o = obj(v, `resume.honors[${i}]`);
@@ -192,7 +201,14 @@ export function validateContent(raw: unknown): Content {
         label: str(o.label, `resume.lanes[${i}].label`),
         repos: arr(o.repos, `resume.lanes[${i}].repos`).map((x, j) => {
           const rp = obj(x, `resume.lanes[${i}].repos[${j}]`);
-          return { name: str(rp.name, `…repos[${j}].name`), blurb: str(rp.blurb, `…repos[${j}].blurb`) };
+          const repo: Repo = {
+            name: str(rp.name, `…repos[${j}].name`), blurb: str(rp.blurb, `…repos[${j}].blurb`),
+            did: arr(rp.did, `…repos[${j}].did`).map((d, n) => str(d, `…repos[${j}].did[${n}]`)),
+          };
+          if (rp.href === undefined) return repo;
+          const href = str(rp.href, `…repos[${j}].href`);
+          if (!href.startsWith("https://")) throw new Error(`content.json: …repos[${j}].href must be https`);
+          return { ...repo, href };
         }),
       };
     }),

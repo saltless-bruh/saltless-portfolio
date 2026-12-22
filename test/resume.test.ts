@@ -1,11 +1,13 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readFileSync, existsSync } from "node:fs";
 import { loadContent, validateContent } from "../src/content.ts";
 import { resumeRows, contactRows } from "../src/screens.ts";
 import { motdRows } from "../src/motd.ts";
 import { renderRowsHtml, esc } from "../src/rows.ts";
-import { shellHtml, screenHtml } from "../src/html.ts";
+import { shellHtml, screenHtml, notFoundHtml } from "../src/html.ts";
+import { css } from "../src/css.ts";
+import { ROOM_ASSETS } from "../src/room.ts";
 
 const c = loadContent();
 const text = (rows: { runs: { text: string }[] }[]) => rows.map((r) => r.runs.map((x) => x.text).join("")).join("\n");
@@ -16,9 +18,9 @@ test("the one line sits right under the mark, so the first look says who this is
   assert.equal(rows[lastMark + 1]!.runs[0]!.text, c.intro.line);
 });
 
-test("the résumé reads as one: about, experience, projects, honors, certs, stack, education, links", () => {
+test("the résumé reads as one: about, experience, security testing, projects, honors, certs, stack, education, links", () => {
   const heads = resumeRows(c).filter((r) => r.runs.length === 1 && r.runs[0]!.style === "accent" && r.runs[0]!.col === 0).map((r) => r.runs[0]!.text);
-  assert.deepEqual(heads, ["experience", "projects", "honors", "certs", "stack", "education", "links"]);
+  assert.deepEqual(heads, ["experience", "security testing", "projects", "honors", "certs", "stack", "education", "links"]);
   const all = text(resumeRows(c));
   for (const e of c.resume.experience) assert.ok(all.includes(e.role) && all.includes(e.org) && all.includes(e.dates), e.role);
 });
@@ -26,7 +28,7 @@ test("the résumé reads as one: about, experience, projects, honors, certs, sta
 test("every project name links to its repository", () => {
   const html = renderRowsHtml(resumeRows(c));
   for (const lane of c.resume.lanes) for (const r of lane.repos) {
-    assert.ok(html.includes(`<a href="https://github.com/saltless-bruh/${r.name}">${r.name}</a>`), r.name);
+    assert.ok(html.includes(`<a href="${r.href ?? `https://github.com/saltless-bruh/${r.name}`}">${r.name}</a>`), r.name);
   }
 });
 
@@ -56,4 +58,36 @@ test("the home page's tab and preview say what the person does", () => {
   assert.ok(html.includes(`<meta name="description" content="${esc(c.intro.line)}">`), "description");
   const contact = screenHtml(c, "", "contact");
   assert.ok(!/[\w.]+@[\w.]+\.\w+/.test(contact.replace(/<script[\s\S]*?<\/script>/g, "")), "an address is readable in the contact page");
+});
+
+test("the résumé is a portfolio too: every job, test and project says what it is and then how", () => {
+  const all = text(resumeRows(c));
+  for (const e of c.resume.experience) { assert.ok(all.includes(e.about), e.role); assert.ok(e.did.length >= 4, e.role); }
+  for (const lane of c.resume.lanes) for (const r of lane.repos) {
+    assert.ok(r.did.length >= 2, `${r.name} has no depth`);
+    for (const d of r.did) assert.ok(all.includes(d), d);
+  }
+});
+
+test("the pentest links to the approved summary on this site, and to nothing of the lab's", () => {
+  const html = renderRowsHtml(resumeRows(c));
+  for (const t of c.resume.testing) {
+    assert.match(t.href, /^\/ops\/reports\//);
+    assert.ok(existsSync(new URL(`..${t.href}.md`, import.meta.url)), `${t.href} has no document behind it`);
+    assert.ok(html.includes(`<a href="${t.href}">`));
+    assert.doesNotMatch(JSON.stringify(t), /https?:|github/);
+  }
+});
+
+test("404 and the résumé carry the room's art, decorative and at whole-number scales", () => {
+  const s = css("");
+  for (const [page, name] of [[notFoundHtml(c, ""), "box"], [screenHtml(c, "", "resume"), "cv"]] as const) {
+    assert.ok(ROOM_ASSETS.includes(`${name}.png`), name);
+    const png = readFileSync(new URL(`../art/room/${name}.png`, import.meta.url));
+    const [w, h] = [png.readUInt32BE(16), png.readUInt32BE(20)];
+    assert.ok(page.includes(`<img class="art art-${name}" src="/room/${name}.png" width="${w * 3}" height="${h * 3}" alt="">`), name);
+  }
+  assert.doesNotMatch(screenHtml(c, "", "privacy"), /class="art/);
+  assert.match(s, /\.art \{[^}]*image-rendering: pixelated/);
+  assert.match(s, /\.art-cv \{ display: none \}/, "no room beside the text on a phone, so it is not there");
 });

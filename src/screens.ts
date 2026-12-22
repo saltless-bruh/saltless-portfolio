@@ -43,15 +43,23 @@ function panel(title: string, body: Row[]): Row[] {
 export function resumeRows(c: Content): Row[] {
   const r = c.resume;
   const rows: Row[] = [line("resume", "accent-bold"), blank()];
+  const bullets = (did: string[], col: number) => { for (const d of did) rows.push({ runs: [{ col, text: "-", style: "muted" }, { col: col + 2, text: d }] }); };
   for (const l of r.role) rows.push(l ? line(l) : blank());
 
   rows.push(blank(), line("experience", "accent"));
   for (const job of r.experience) {
     rows.push(line(job.role, "text", 2), line(`${job.org} · ${job.dates}`, "muted", 4));
-    for (const d of job.did) rows.push({ runs: [{ col: 4, text: "-", style: "muted" }, { col: 6, text: d }] });
+    rows.push(line(job.about, "text", 4));
+    bullets(job.did, 4);
     rows.push(blank());
   }
   rows.pop();
+
+  rows.push(blank(), line("security testing", "accent"));
+  for (const t of r.testing) {
+    rows.push({ runs: [{ col: 2, text: t.name, href: t.href }] }, line(t.meta, "muted", 4));
+    bullets(t.did, 4);
+  }
 
   rows.push(blank(), line("projects", "accent"));
   for (const lane of r.lanes) {
@@ -60,10 +68,11 @@ export function resumeRows(c: Content): Row[] {
     // starts past column 30 and runs to 90, which no terminal shows and 40 columns cannot wrap
     // without tearing the name off its description.
     for (const repo of lane.repos) {
-      rows.push({ runs: [{ col: 4, text: repo.name, style: "text", href: `https://${c.napping.repoBase}${repo.name}` }] });
-      rows.push(line(repo.blurb, "muted", 6));
+      rows.push({ runs: [{ col: 4, text: repo.name, style: "text", href: repo.href ?? `https://${c.napping.repoBase}${repo.name}` }] });
+      rows.push(line(repo.blurb, "text", 4));
+      bullets(repo.did, 4);
+      rows.push(blank());
     }
-    rows.push(blank());
   }
   rows.pop();
 

@@ -1,7 +1,7 @@
-# saltpilot
+# surfacepilot
 
 `tool` · `offense` · `agent`
 
-Pentest copilot for the Pi agent runtime.
+A local-first tool for authorized pentests, built on the Hermes agent harness. Formerly saltpilot.
 
-[github.com/saltless-bruh/saltpilot](https://github.com/saltless-bruh/saltpilot)
+[github.com/saltless-bruh/surfacepilot](https://github.com/saltless-bruh/surfacepilot)

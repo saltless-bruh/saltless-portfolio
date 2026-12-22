@@ -189,6 +189,12 @@ ${(["main", "side"] as const).map((m) => {
   html.entered .room-layer { display: none }
 }
 /* man's status line, pinned to the bottom in reverse video, the way less draws it. */
+.art { display: block; image-rendering: pixelated }
+.art-box { margin-top: calc(var(--cell-h) * 1.5) }
+@media (min-width: 440px) { .art-box { width: ${76 * 5}px; height: ${48 * 5}px } }
+/* Beside the opening lines, which stop at 64 columns, and only where the window has room for both. */
+.art-cv { display: none }
+@media (min-width: 900px) { .art-cv { display: block; position: absolute; top: var(--cell-h); left: calc(var(--gutter) + var(--cell-w) * 68) } }
 .pager {
   position: fixed; left: var(--gutter); bottom: calc(var(--cell-h) * .5);
   background: var(--text); color: var(--bg); text-decoration: none; white-space: pre;

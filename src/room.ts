@@ -25,7 +25,7 @@ export type Wake = { x: number; y: number; w: number; h: number; frames: number;
 export const WAKE: { main: Wake; side: Wake } = geom.wake;
 
 /** What the build copies from art/room/ to dist/room/. */
-export const ROOM_ASSETS: readonly string[] = ["scene.png", "loop.png", "glow.png", "wake-main.png", "wake-side.png"];
+export const ROOM_ASSETS: readonly string[] = ["scene.png", "loop.png", "glow.png", "wake-main.png", "wake-side.png", "box.png", "cv.png"];
 /** Made by the same art step (the room's sleeping cat), but served from the site's root, where browsers look. */
 export const SITE_ICONS: readonly string[] = ["favicon.ico", "apple-touch-icon.png"];
 

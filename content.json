@@ -37,7 +37,7 @@
   ],
   "lastLogin": "Last login: Mon Oct  6 04:12:33 2026 from 127.0.0.1",
   "hint": "type -h for commands",
-  "back": "q / Esc on any page \u00b7 back to the shell",
+  "back": "q / Esc on any page · back to the shell",
   "screens": [
     {
       "cmd": "resume",
@@ -77,37 +77,90 @@
         "role": "ai implementation strategist",
         "org": "saigon newport corporation (snp), security team",
         "dates": "2026-07 → 2026-10",
+        "about": "built the knowledge service the team's ai agents query for findings and reports.",
         "did": [
-          "built memory-system: self-hosted rag that the team's agents query via mcp",
-          "fastapi, pgvector, row-level security per team, deny-by-default access",
-          "fixed a 1 gb wiki an ai pipeline broke: right answers ~40% → nearly all"
+          "memory-system: fastapi, postgres with pgvector, docker compose, self-hosted",
+          "agents get two read-only mcp tools: they can look things up, not change them",
+          "access is decided in the database: row-level security per department",
+          "updates are atomic: a signed git webhook builds a snapshot, then swaps it in",
+          "repaired a 1 gb wiki that an earlier ai pipeline had corrupted",
+          "checked it with about 100 test queries: right answers ~40% → nearly all"
         ]
       },
       {
         "role": "cloud intern, team lead",
         "org": "aws first cloud journey",
         "dates": "2025-09 → 2025-12",
+        "about": "led the team that built an iot safety monitoring platform.",
         "did": [
-          "led the team; built aws for an iot safety platform (iot core, lambda, sns)",
-          "built a certificate service: own ca, hsm-held keys over pkcs#11, audit logging"
+          "iot core over mqtt with tls, lambda behind api gateway, dynamodb, sns alerts",
+          "infrastructure in cloudformation, with the iam policies and vpc networking",
+          "built a certificate service in typescript: own ca, hsm-held keys over pkcs#11",
+          "it controls access, logs for audit and tracks certificate expiry"
+        ]
+      }
+    ],
+    "testing": [
+      {
+        "name": "blog cms, whitebox pentest",
+        "href": "/ops/reports/blogcms",
+        "meta": "skills lab · 2026-06 · 20 findings: 3 critical, 4 high, 7 medium, 4 low, 2 info",
+        "did": [
+          "read the source, tested the running app: four services behind a kong gateway",
+          "worst chain, no account needed: leaked secret → forged admin token → web shell",
+          "also: nosql injection, idor, self-service admin, stored xss, a guessable otp",
+          "each finding got its steps, evidence, impact, root cause and fix"
         ]
       }
     ],
     "lanes": [
       {
+        "label": "research/",
+        "repos": [
+          {
+            "name": "AgentMailGuard",
+            "href": "https://github.com/leluc212/AgentMailGuard",
+            "blurb": "capstone, team of 4: a layered prompt-injection guard for ai email agents",
+            "did": [
+              "i built the target: an email system where an llm drafts replies from docs",
+              "i set up the benchmark: 2,143 labelled cases, three models, 12,858 runs",
+              "i redrew six tangled layers as four with one job each; the team adopted it",
+              "the policy gate moved before the model, so a blocked email never reaches it",
+              "co-author of the benchmark paper, accepted at iciit 2027 (acm)"
+            ]
+          }
+        ]
+      },
+      {
         "label": "offense/",
         "repos": [
           {
-            "name": "saltpilot",
-            "blurb": "pentest copilot for the Pi agent runtime"
+            "name": "surfacepilot",
+            "blurb": "local-first tool for authorized pentests, built on the hermes agent harness",
+            "did": [
+              "two halves by design: auto-recon for breadth, a human-driven copilot for depth",
+              "v1 is a thin slice: scoped target → nmap and httpx → sqlite → grounded answer",
+              "a fail-closed scope gate, and cves the local model names are validated",
+              "not built yet: its own tui, an offense model, exploitation"
+            ]
           },
           {
             "name": "csrf-shield-ai",
-            "blurb": "CSRF risk scoring for HAR captures, with a Go triage TUI"
+            "blurb": "CSRF risk scoring for HAR captures, with a Go triage TUI",
+            "did": [
+              "rebuilds sessions from captured traffic, then runs 11 checks",
+              "random forest and xgboost models feed one 0 to 100 risk score",
+              "python does the analysis, the go tui does the triage; course project"
+            ]
           },
           {
             "name": "AegisOrch",
-            "blurb": "multi-agent malware reversing on local llms: binary in, att&ck report out"
+            "blurb": "multi-agent malware reversing on local llms, aimed at att&ck reports",
+            "did": [
+              "done: the crewai and langchain design on a llama.cpp router",
+              "done: a four-model stack picked for one 12 gb gpu: triage, plan, work, memory",
+              "next: the agents' memory, then radare2 and ghidra as tools for the worker"
+            ]
           }
         ]
       },
@@ -116,15 +169,30 @@
         "repos": [
           {
             "name": "saltcode",
-            "blurb": "spec-driven agent: frontier plans once, local model executes"
+            "blurb": "spec-driven agent: frontier plans once, local model executes",
+            "did": [
+              "the plan is typed contracts on disk, so the local model loops at $0 api cost",
+              "four gates decide what lands: static, tests, faithfulness, regression",
+              "status: the python backend is done, the typescript extension is a stub"
+            ]
           },
           {
             "name": "memory-system",
-            "blurb": "self-hosted agent memory: git wiki over postgres and pgvector"
+            "blurb": "self-hosted agent memory: git wiki over postgres and pgvector",
+            "did": [
+              "the page is the answer, cited by path and heading, not a paraphrase",
+              "a file that matches no access rule is not indexed at all",
+              "querying and ingesting run as separate least-privilege roles"
+            ]
           },
           {
             "name": "runtime-feature-falsifier",
-            "blurb": "audits whether a feature really works through the running app"
+            "blurb": "audits whether a feature really works through the running app",
+            "did": [
+              "tries to break a claimed feature with a counterexample anyone can repeat",
+              "falsified, not falsified, blocked or inconclusive; it never says \"verified\"",
+              "the target stays read-only, and every run is sealed in a hash-chained ledger"
+            ]
           }
         ]
       },
@@ -133,21 +201,27 @@
         "repos": [
           {
             "name": "saltnitor",
-            "blurb": "Rust TUI command center for llama.cpp with live telemetry"
+            "blurb": "Rust TUI command center for llama.cpp with live telemetry",
+            "did": [
+              "i use it daily",
+              "an agent swaps models by asking for another name on an openai-style endpoint",
+              "warns before a swap that will not fit in vram",
+              "stops only your own processes: checks pid, owner and start time first"
+            ]
           }
         ]
       }
     ],
     "honors": [
       {
-        "text": "nsucrypto 2026 · bronze medal, international olympiad in cryptography"
+        "text": "nsucrypto 2026 · bronze, cryptography olympiad; 74 medalists of 400+ entrants"
       },
       {
         "text": "iciit 2027 (acm) · co-author, agentmailguard benchmark paper",
         "href": "https://github.com/leluc212/AgentMailGuard"
       },
       {
-        "text": "redreaper ctf 2026 · team ranked 42 of 369"
+        "text": "redreaper ctf 2026 · team ranked 42 of 369; i solved 7 challenges"
       },
       {
         "text": "net challenge 2026 · best individual contestant, qualifier"
@@ -234,7 +308,8 @@
     ],
     "education": [
       "b.sc. information assurance · fpt university hcmc · 2022 → 2027",
-      "ielts 6.5"
+      "coursework done 2026-11, graduating 2027-02",
+      "ielts 6.5 (reading and listening 7.0)"
     ],
     "links": [
       {
@@ -263,16 +338,31 @@
     "tips": "Tips: /help lists commands, /agent-infra shows the agents",
     "shortcutsHint": "? for shortcuts",
     "shortcuts": [
-      { "keys": "/", "what": "commands, with a menu as you type" },
-      { "keys": "tab", "what": "complete the picked command" },
-      { "keys": "\u2191 \u2193", "what": "pick in the menu, or walk your history" },
-      { "keys": "esc", "what": "clear the line, then back to the shell" },
-      { "keys": "ctrl+c twice", "what": "leave" }
+      {
+        "keys": "/",
+        "what": "commands, with a menu as you type"
+      },
+      {
+        "keys": "tab",
+        "what": "complete the picked command"
+      },
+      {
+        "keys": "↑ ↓",
+        "what": "pick in the menu, or walk your history"
+      },
+      {
+        "keys": "esc",
+        "what": "clear the line, then back to the shell"
+      },
+      {
+        "keys": "ctrl+c twice",
+        "what": "leave"
+      }
     ],
     "exitConfirm": "Press Ctrl-C again to exit",
     "interruptHint": "esc to interrupt",
     "groupHint": "ask {cmd} <name> for the story",
-    "talkDone": "napped for {seconds}s \u00b7 done {time}",
+    "talkDone": "napped for {seconds}s · done {time}",
     "interrupted": "Interrupted. Nothing was asked of the agents.",
     "commands": [
       {
@@ -398,7 +488,7 @@
     }
   ],
   "room": {
-    "hint": "click the monitor to wake the shell \u00b7 or press Enter",
+    "hint": "click the monitor to wake the shell · or press Enter",
     "alt": "A small dark room at night, seen from a corner. A grey cat sleeps on a server rack beside a window onto a moonlit pine forest; at the desk, two monitors glow over a keyboard, a rubber duck and a mug.",
     "wake": "wake the shell",
     "napping": "open napping"

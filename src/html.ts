@@ -136,13 +136,21 @@ const COMPOSE: Record<StaticScreen, (c: Content) => Row[]> = {
   resume: resumeRows, privacy: privacyRows, contact: contactRows,
 };
 
+/**
+ * The room's art on a text page: decoration, so no alt text. The attributes carry the 3x size (the
+ * layout never jumps); the CSS may pick another whole-number scale.
+ */
+const ART = { box: [76, 48], cv: [95, 61] } as const;
+const art = (name: keyof typeof ART): string =>
+  `    <img class="art art-${name}" src="/room/${name}.png" width="${ART[name][0] * 3}" height="${ART[name][1] * 3}" alt="">`;
+
 export function screenHtml(c: Content, font: string, cmd: StaticScreen): string {
   const rows: Row[] = COMPOSE[cmd](c);
   // These pages are the ones a CV links to, so a visitor may never have seen the shell's `help`.
   // The way back is man's own status line: what `man resume` would print, and a link home when
   // tapped, because a phone has no q key.
   const body = `  <main class="term" id="term">
-${renderRowsHtml(rows)}
+${cmd === "resume" ? `${art("cv")}\n` : ""}${renderRowsHtml(rows)}
     <a class="pager" href="/">${esc(`Manual page ${cmd}(1) (press q to quit)`)}</a>
   </main>`;
   return doc(c, font, `${cmd} \u00b7 ${c.handle}`, body, config(c, cmd));
@@ -176,6 +184,7 @@ ${renderRowsHtml([
     { runs: [] },
     { runs: [{ col: 0, text: "q / Esc · back to the shell", style: "muted" }] },
   ])}
+${art("box")}
   </main>`;
   return doc(c, font, `404 · ${c.handle}`, body, config(c, "404"));
 }
