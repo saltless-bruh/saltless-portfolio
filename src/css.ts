@@ -195,6 +195,39 @@ ${(["main", "side"] as const).map((m) => {
 /* Beside the opening lines, which stop at 64 columns, and only where the window has room for both. */
 .art-cv { display: none }
 @media (min-width: 900px) { .art-cv { display: block; position: absolute; top: var(--cell-h); left: calc(var(--gutter) + var(--cell-w) * 68) } }
+/* The plate (/privacy, /contact): a page of a few lines, framed and centred. The frame is drawn in the
+   art's own pixels: four hard 3px shadows leave each corner one pixel short, the way a sprite rounds one.
+   An outer tray, and in it two panels: the words on the page's colour, the picture on its stage. */
+.term.plated { display: grid; align-content: center; min-height: calc(100dvh - var(--gutter) * 2) }
+.plate, .cell, .note { --line: var(--border); box-shadow: 0 -3px var(--line), 0 3px var(--line), -3px 0 var(--line), 3px 0 var(--line) }
+.plate {
+  position: relative; display: grid; gap: 6px; padding: 6px; margin: calc(var(--cell-h) * 1) auto 0;
+  width: calc(100% - 6px); max-width: 1080px; background: var(--surface);
+}
+.plate-title { position: absolute; left: calc(var(--cell-w) * 3); top: calc(var(--cell-h) * -.5 - 1.5px); margin: 0; padding: 0 var(--cell-w); font-size: 1em; font-weight: 700; background: var(--accent); color: var(--bg) }
+.plate-words { display: grid; align-content: center; background: var(--bg); padding: calc(var(--cell-h) * 2) calc(var(--cell-w) * 2) }
+.plate-words h2 { margin: 0 0 calc(var(--cell-h) * .5); font-size: 1em; font-weight: 700 }
+.plate-words p { margin: 0; max-width: 66ch; line-height: 1.6; text-wrap: pretty }
+.cells + p { margin-top: calc(var(--cell-h) * 2) }
+.plate-stage { display: grid; place-items: center; padding: calc(var(--cell-h) * 1.5) var(--cell-w) }
+@media (max-width: 440px) { .plate-stage .art { height: auto } .art-camera { width: ${117 * 2}px } .art-mailbox { width: ${115 * 2}px } }
+@container screen (min-width: 1000px) {
+  .plate { grid-template-columns: 1fr auto }
+  .plate-words { padding: calc(var(--cell-h) * 3) calc(var(--cell-w) * 4) }
+  .plate-stage { padding: calc(var(--cell-h) * 2) calc(var(--cell-w) * 3) }
+}
+/* A section of the words, in a box that fills the panel: one above the other, or side by side where the panel is wide. */
+.notes { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, calc(var(--cell-w) * 42)), 1fr)); gap: 15px; padding: 3px }
+.note { background: var(--surface); padding: calc(var(--cell-h) * 1.25) calc(var(--cell-w) * 2) }
+.note p { max-width: none }
+/* A way to reach the owner: the whole box is the link, whatever is inside it. */
+.cells { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, calc(var(--cell-w) * 31)), 1fr)); gap: 15px; padding: 3px }
+.cell { position: relative; background: var(--surface); padding: calc(var(--cell-h) * .75) calc(var(--cell-w) * 1.5) }
+.cell .row { position: static }
+.cell :is(a, button) { text-decoration: none }
+.cell :is(a, button)::after { content: ""; position: absolute; inset: 0 }
+.cell:hover, .cell:focus-within { --line: var(--accent) }
+.cell :is(a, button):focus-visible { outline: none }
 .pager {
   position: fixed; left: var(--gutter); bottom: calc(var(--cell-h) * .5);
   background: var(--text); color: var(--bg); text-decoration: none; white-space: pre;
@@ -269,7 +302,13 @@ a[data-cmd] { text-decoration: none }
   html.room { overflow: visible }
   .screen { padding: 0; min-height: 0 }
   .term, .term.agent { --fs: 9pt; padding-bottom: 0 }
-  .pager, .art, .room-layer, #band, .io, .reader > .row:last-child { display: none !important }
+  .term.plated { display: block; min-height: 0 }
+  .plate, .cell, .note { box-shadow: none }
+  .notes { display: block; padding: 0 }
+  .note { padding: 0; margin-bottom: var(--cell-h); background: none }
+  .plate, .plate-words { display: block; padding: 0; margin: 0 }
+  .plate-title { position: static; padding: 0; margin-bottom: var(--cell-h); background: none; color: var(--accent) }
+  .pager, .art, .plate-stage, .room-layer, #band, .io, .reader > .row:last-child { display: none !important }
   .print-head { display: block; margin: 0 0 var(--cell-h); font-weight: 700 }
   .row { break-inside: avoid }
   .row:not(:empty) + .row:not(:empty) { break-before: avoid }

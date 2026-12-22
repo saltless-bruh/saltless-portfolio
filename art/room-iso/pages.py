@@ -2,10 +2,14 @@
 # The room's art on the other pages, built from the room's own objects (items.py) and its cat.
 #   ../room/box.png  404: the file's box has the cat in it, the papers thrown out around it
 #   ../room/cv.png   /resume: the CV as a sheet, held down by the cat, with the CTF flag and the padlock
+#   ../room/camera.png   /privacy: a security camera with its plug out, the cat asleep in front
+#   ../room/mailbox.png  /contact: a full mailbox, letters on the ground, the cat asleep on top
 # Every object is its own layer; nothing is painted inside another.
+import math
 from PIL import Image
 import items as I
 
+I.H = 190                       # these pictures stand on a base, which reaches lower than the room does
 P, W, H = I.P, I.W, I.H
 CAT = Image.open("cat-sheet-iso.png").convert("RGBA").crop((20, 0, 40, 20))
 
@@ -78,5 +82,92 @@ bx, by = P(35.5, 28, 0); fx, fy = P(24.5, 14.5, 0)
 cv = stack(shadow((22, 12, 43.2, 37.8)), lay(sheet), at(flag, (fx, fy - 18)), lay(padlock),
            at(CAT, (bx - 10, by - 14)), *zz(bx + 11, by - 9, "#495156", "#6b7a75"))
 
-for name, im in (("box", box), ("cv", cv)):
+# ---- /privacy: a camera nobody plugged in, the cat asleep in front of it
+def plug(L):
+    L.box(44,25.2,0,2,1.6,1.4,top="#414b50",front="#374145",side="#2e383c")
+    L.line((46,25.5,.8),(47,25.5,.8),"#dbbc7f"); L.line((46,26.5,.8),(47,26.5,.8),"#dbbc7f")
+def strip(L):
+    L.box(50,22,0,2.6,9,1,top="#9da9a0",front="#859289",side="#7a8478")
+    for k in range(3): L.wdot((51.2,24+k*2.3,1),"#1e2326"); L.wdot((51.7,24+k*2.3,1),"#1e2326")
+def base(x0, y0, x1, y1, top, seam, front, side, step, marks=()):   # the piece of floor a picture stands on
+    def f(L):
+        L.box(x0, y0, -5, x1 - x0, y1 - y0, 5, top=top, front=front, side=side)
+        k = x0 + step
+        while k < x1: L.line((k, y0, 0), (k, y1, 0), seam); k += step
+        k = y0 + step
+        while k < y1: L.line((x0, k, 0), (x1, k, 0), seam); k += step
+        L.line((x0, y1, 0), (x1, y1, 0), seam); L.line((x1, y0, 0), (x1, y1, 0), seam)
+        for x, y, c in marks: px, py = P(x, y, 0); L.dot(px, py, c); L.dot(px, py - 1, c); L.dot(px + 2, py, c)
+    return lay(f)
+T=lambda k:2*math.pi*k/32
+def tube(L,cx,cz,rx,rz,y0,y1,slope,shades,a0=0,a1=32):
+    zc=lambda y:cz-(y-y0)*slope
+    for k in range(a0,a1):
+        a,b=T(k),T(k+1); m=(a+b)/2
+        lit=max(0,min(len(shades)-1,int((math.sin(m)*.75-math.cos(m)*.35+1)/2*len(shades))))
+        L.poly([(cx+rx*math.cos(t),y,zc(y)+rz*math.sin(t)) for t,y in ((a,y0),(b,y0),(b,y1),(a,y1))],shades[lit])
+def disc(L,cx,cz,rx,rz,y,col): L.poly([(cx+rx*math.cos(T(k)),y,cz+rz*math.sin(T(k))) for k in range(32)],col)
+WHITE=["#7a8478","#859289","#9da9a0","#bfb8a0","#d3c6aa","#e6dcc0"]
+CX,CZ,Y0,Y1,SL=32,32,13.5,26.5,.12
+RX,RZ=3.2,7
+ZF=CZ-(Y1-Y0)*SL
+def stand(L):
+    L.box(29,18,0,6,6,1.2,top="#4f5b58",front="#414b50",side="#374145",rim="#6b7a75")
+    L.box(31.4,20.4,1.2,1.2,1.2,20,top="#859289",front="#6b7a75",side="#56635f")
+def joint(L):
+    L.box(30.8,19.8,20,2.4,2.4,4.5,top="#6b7a75",front="#56635f",side="#495156")
+def body(L): tube(L,CX,CZ,RX,RZ,Y0,Y1,SL,WHITE); disc(L,CX,ZF,RX,RZ,Y1,"#9da9a0")
+def face(L):
+    disc(L,CX,ZF,2.75,6,Y1,"#1e2326"); disc(L,CX,ZF,1.95,4.3,Y1,"#56635f"); disc(L,CX,ZF,1.5,3.3,Y1,"#2b3f49"); disc(L,CX,ZF,.7,1.5,Y1,"#1e2326")
+    x,y=P(CX,Y1,ZF)
+    for dx,dy,c in ((-2,-2,"#d3c6aa"),(-1,-2,"#7fbbb3"),(-2,-1,"#7fbbb3"),(2,2,"#4d7a80")): L.dot(x+dx,y+dy,c)
+def hood(L):
+    tube(L,CX,CZ+1,RX+.5,RZ+.9,Y0,Y1+.9,SL,["#9da9a0","#bfb294","#d3c6aa","#e6dcc0","#f0e6cc"],3,14)
+def cord(L):
+    pts=[(32.6,14.6,29),(33.6,13.6,24),(34.4,14,14),(35.6,17,4),(37.5,19.5,0),(40.5,20.5,0),(42,23.5,0),(44,26,0)]
+    for a,b in zip(pts,pts[1:]): L.line(a,b,"#495156")
+
+bx, by = P(33.5, 34, 0)
+camera = stack(base(26, 13, 56, 40, "#6b7a75", "#7f8c86", "#495156", "#3a4347", 5.4), shadow((29, 18, 36.5, 25), (50, 22, 53.6, 31.6), (30, 31.5, 37.5, 37.5)), lay(cord, False), lay(stand), lay(joint), lay(body), lay(face, False), lay(hood),
+               lay(plug), lay(strip), at(CAT, (bx - 10, by - 14)), *zz(bx - 15, by - 15, "#859289", "#56635f"))
+
+# ---- /contact: the mailbox, full, the cat asleep on it ("replies may be slow")
+def flat(L,x,y,w,d,c,z=0): L.poly([(x,y,z),(x+w,y,z),(x+w,y+d,z),(x,y+d,z)],c)
+def envelope(x,y,z=0,w=7,d=5,seal="#e67e80"):
+    def f(L):
+        flat(L,x,y,w,d,"#d3c6aa",z)
+        m=(x+w*.5,y+d*.58,z); L.poly([(x,y,z),(x+w,y,z),m],"#e6dcc0"); L.line((x,y,z),m,"#9d9279"); L.line((x+w,y,z),m,"#9d9279")
+        px,py=P(*m); L.dot(px,py,seal); L.dot(px-1,py,seal)
+    return lay(f)
+# One x or y step is 2.2 px on screen and one z step is 1, so a thing as tall as it is wide needs twice the z.
+MX, MY0, MY1, MZ, MR, MA, MS = 33, 17, 30, 17, 3.3, 7.4, 7      # centre, back, front, floor of the box, half width, arch, straight side
+def profile(k=1.0, n=16):   # the mailbox seen from its end: straight sides under a round top
+    return [(MX - MR * k, MZ + (1 - k) * 6)] + [(MX - MR * k * math.cos(math.pi * t / n), MZ + MS + MA * k * math.sin(math.pi * t / n)) for t in range(n + 1)] + [(MX + MR * k, MZ + (1 - k) * 6)]
+def post(L): L.box(32, 22.5, 0, 2, 2, MZ, top="#8a6f58", front="#8a6f58", side="#5c4a3c", rim=None)
+def mailbox(L):
+    a = profile(); ramp = ["#a7d8b1", "#93cda0", "#83c092", "#74ad81", "#649a71", "#558562"]
+    for i in range(len(a) - 1):
+        (x0, z0), (x1, z1) = a[i], a[i + 1]
+        t = (i - 5) / 11 * len(ramp); c = ramp[max(0, min(len(ramp) - 1, int(t)))]
+        L.poly([(x0, MY0, z0), (x1, MY0, z1), (x1, MY1, z1), (x0, MY1, z0)], c)
+    L.poly([(x, MY1, z) for x, z in a], "#a7d8b1")                 # the rim, then the dark inside
+    L.poly([(x, MY1, z) for x, z in profile(.76)], "#1e2326")
+def letters(L):
+    for x, z, h, c, e in ((31.6, 19, 9, "#bfb294", "#9d9279"), (32.3, 18.4, 7, "#e6dcc0", "#a89c84")):
+        L.poly([(x, MY1 + .4, z), (x + 2.6, MY1 + .4, z), (x + 2.6, MY1 + .4, z + h), (x, MY1 + .4, z + h)], c)
+        L.line((x, MY1 + .4, z + h), (x + 1.3, MY1 + .4, z + h - 3), e); L.line((x + 2.6, MY1 + .4, z + h), (x + 1.3, MY1 + .4, z + h - 3), e)
+def door(L):   # let down on its hinge: the same round-topped shape, lying flat
+    a = [(x, MY1 + (z - MZ) / 2.5, MZ) for x, z in profile()]
+    L.poly([(x, y, z - 1) for x, y, z in a], "#558562"); L.poly(a, "#83c092")
+def mflag(L):
+    x = MX + MR
+    L.box(x, 22, MZ + 3, .5, .7, 13, top="#e67e80", front="#c96b6e", side="#c96b6e")
+    L.box(x, 22, MZ + 11, .5, 3.6, 5, top="#f0999b", front="#c96b6e", side="#e67e80")
+bx, by = P(MX, 21, MZ + MS + MA)
+TUFTS = [(x, y, "#7f9a78") for x, y in ((25, 19), (28, 25), (47, 19), (45, 38), (33, 40), (24.5, 30), (49, 31), (38, 18))]
+mailbox_art = stack(base(22, 15, 51, 42, "#4f6552", "#4f6552", "#6e5640", "#57442f", 99, TUFTS),
+  shadow((31, 20, 40, 27), (42, 23, 49.7, 28.7), (39, 34, 46.7, 39.7), (25, 34, 32.7, 39.7)), lay(post), lay(mailbox), lay(mflag), lay(door), lay(letters),
+  envelope(42, 23), envelope(39, 34, seal="#83c092"), envelope(25, 34, seal="#dbbc7f"), at(CAT, (bx - 10, by - 15)), *zz(bx + 9, by - 18, "#859289", "#56635f"))
+
+for name, im in (("box", box), ("cv", cv), ("camera", camera), ("mailbox", mailbox_art)):
     im.save(f"../room/{name}.png", optimize=True); print(name, im.size)

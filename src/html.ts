@@ -151,21 +151,62 @@ const COMPOSE: Record<StaticScreen, (c: Content) => Row[]> = {
  * The room's art on a text page: decoration, so no alt text. The attributes carry the 3x size (the
  * layout never jumps); the CSS may pick another whole-number scale.
  */
-const ART = { box: [76, 48], cv: [95, 61] } as const;
+const ART = { box: [76, 48], cv: [95, 61], camera: [117, 100], mailbox: [115, 101] } as const;
 const art = (name: keyof typeof ART): string =>
   `    <img class="art art-${name}" src="/room/${name}.png" width="${ART[name][0] * 3}" height="${ART[name][1] * 3}" alt="">`;
+
+/** Each text page's own picture. The camera is unplugged because nothing is recorded; the mailbox is full because replies are slow. */
+const SCREEN_ART: Record<StaticScreen, keyof typeof ART> = { resume: "cv", privacy: "camera", contact: "mailbox" };
 
 /** On paper only: whose resume this is and where to answer it, which on screen the site itself says. */
 const printHead = (c: Content): string =>
   `    <p class="print-head">${esc(`${c.handle} · ${c.intro.title}`)}<br>${esc(`${c.site}/contact`)}</p>`;
+
+/**
+ * The words of a plate, from the same rows the build checks. A row of two runs (a label and its link) is
+ * a box, and so is a heading with its paragraph; the lines of a paragraph are joined, so a narrow window wraps it in its own places.
+ */
+function plateWords(rows: Row[]): string {
+  const out: string[] = [];
+  let para: Row["runs"] = [], cells: string[] = [], heading = "", notes: string[] = [];
+  const flush = () => {
+    if (para.length) {
+      const p = `<p${para[0]!.style === "muted" ? ` class="muted"` : ""}>${esc(para.map((r) => r.text).join(" "))}</p>`;
+      if (heading) notes.push(`<section class="note">\n<h2 class="accent">${esc(heading)}</h2>\n${p}\n</section>`);
+      else out.push(p);
+      heading = "";
+    }
+    if (cells.length) out.push(`<div class="cells">\n${cells.join("\n")}\n</div>`);
+    para = []; cells = [];
+  };
+  for (const { runs } of rows) {
+    if (runs.length === 2) cells.push(`<div class="cell">${renderRowsHtml(runs.map((r) => ({ runs: [{ ...r, col: 0 }] })))}\n</div>`);
+    else if (runs[0]?.style === "accent") { flush(); heading = runs[0].text; }
+    else if (runs[0]) para.push(runs[0]);
+    else flush();
+  }
+  flush();
+  if (notes.length) out.push(`<div class="notes">\n${notes.join("\n")}\n</div>`);
+  return out.join("\n");
+}
+
+/** A page of a few lines, framed so it does not float in an empty window: the words, and the picture on its stage. */
+const plate = (cmd: StaticScreen, rows: Row[]): string =>
+  `    <section class="plate">
+<h1 class="plate-title">${esc(rows[0]!.runs[0]!.text)}</h1>
+<div class="plate-words">
+${plateWords(rows.slice(2))}
+</div>
+<div class="plate-stage">${art(SCREEN_ART[cmd]).trim()}</div>
+    </section>`;
 
 export function screenHtml(c: Content, font: string, cmd: StaticScreen): string {
   const rows: Row[] = COMPOSE[cmd](c);
   // These pages are the ones a CV links to, so a visitor may never have seen the shell's `help`.
   // The way back is man's own status line: what `man resume` would print, and a link home when
   // tapped, because a phone has no q key.
-  const body = `  <main class="term" id="term">
-${cmd === "resume" ? `${printHead(c)}\n${art("cv")}\n` : ""}${renderRowsHtml(rows)}
+  const body = `  <main class="term${cmd === "resume" ? "" : " plated"}" id="term">
+${cmd === "resume" ? `${printHead(c)}\n${art(SCREEN_ART[cmd])}\n${renderRowsHtml(rows)}` : plate(cmd, rows)}
     <a class="pager" href="/">${esc(`Manual page ${cmd}(1) (press q to quit)`)}</a>
   </main>`;
   return doc(c, font, `${cmd} \u00b7 ${c.handle}`, { text: c.share[cmd], path: `/${cmd}/` }, body, config(c, cmd));

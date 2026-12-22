@@ -79,15 +79,37 @@ test("the pentest links to the approved summary on this site, and to nothing of 
   }
 });
 
-test("404 and the résumé carry the room's art, decorative and at whole-number scales", () => {
+test("404, the résumé, privacy and contact carry the room's art, decorative and at whole-number scales", () => {
   const s = css("");
-  for (const [page, name] of [[notFoundHtml(c, ""), "box"], [screenHtml(c, "", "resume"), "cv"]] as const) {
+  for (const [page, name] of [[notFoundHtml(c, ""), "box"], [screenHtml(c, "", "resume"), "cv"],
+    [screenHtml(c, "", "privacy"), "camera"], [screenHtml(c, "", "contact"), "mailbox"]] as const) {
     assert.ok(ROOM_ASSETS.includes(`${name}.png`), name);
     const png = readFileSync(new URL(`../art/room/${name}.png`, import.meta.url));
     const [w, h] = [png.readUInt32BE(16), png.readUInt32BE(20)];
     assert.ok(page.includes(`<img class="art art-${name}" src="/room/${name}.png" width="${w * 3}" height="${h * 3}" alt="">`), name);
   }
-  assert.doesNotMatch(screenHtml(c, "", "privacy"), /class="art/);
+  for (const name of ["camera", "mailbox"]) {
+    const w = readFileSync(new URL(`../art/room/${name}.png`, import.meta.url)).readUInt32BE(16);
+    assert.ok(s.includes(`.art-${name} { width: ${w * 2}px`), `${name} on a phone: exactly twice its own size`);
+  }
   assert.match(s, /\.art \{[^}]*image-rendering: pixelated/);
   assert.match(s, /\.art-cv \{ display: none \}/, "no room beside the text on a phone, so it is not there");
+});
+
+test("the two short pages are one framed plate: a title, the words, and the picture on its stage", () => {
+  for (const cmd of ["privacy", "contact"] as const) {
+    const html = screenHtml(c, "", cmd);
+    assert.equal(html.match(/<h1 /g)?.length, 1, cmd);
+    assert.match(html, new RegExp(`<h1 class="plate-title">${cmd}</h1>`));
+    assert.match(html, /<div class="plate-stage"><img class="art /);
+  }
+  const privacy = screenHtml(c, "", "privacy");
+  for (const s of c.privacy) assert.ok(privacy.includes(`<section class="note">\n<h2 class="accent">${s.heading}</h2>\n<p>${s.lines.join(" ")}</p>\n</section>`), "a box of its own, so the words fill the panel; one paragraph, so a phone wraps it where it likes");
+});
+
+test("contact: every way to reach the owner is a box of its own, email first", () => {
+  const cells = [...screenHtml(c, "", "contact").matchAll(/<div class="cell">([\s\S]*?)<\/div>\n<\/div>/g)].map((m) => m[1]!);
+  assert.equal(cells.length, c.contact.links.length + 1);
+  assert.match(cells[0]!, /data-mail-user/);
+  c.contact.links.forEach((l, i) => assert.ok(cells[i + 1]!.includes(`href="${l.href}"`), l.label));
 });
