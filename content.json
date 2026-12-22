@@ -461,21 +461,6 @@
       ]
     },
     {
-      "heading": "when command logging lands",
-      "lines": [
-        "one thing will be recorded: a command typed at the shell that is",
-        "not a command. the string, and the day it was typed.",
-        "",
-        "not the address it came from, not the user agent, not a cookie,",
-        "not a session id, not anything else. there is deliberately nothing",
-        "to join a record to, which is the whole design rather than a",
-        "promise about how carefully it will be handled.",
-        "",
-        "the reason is small and honest. three people typing blog is the",
-        "cheapest research available about what to build next."
-      ]
-    },
-    {
       "heading": "the design",
       "lines": [
         "the terminal, the agent and everything drawn here are original.",

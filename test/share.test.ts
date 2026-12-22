@@ -75,6 +75,6 @@ test("the site's address is https with no trailing slash, or the build stops", (
   for (const site of ["http://a.b", "https://a.b/", "a.b"]) assert.throws(() => validateContent({ ...raw, site }), /site/);
 });
 
-test("the privacy page does not promise telemetry, which was dropped (ADR 0002)", () => {
-  assert.doesNotMatch(page("privacy/").replace(/<(style|script)[\s\S]*?<\/\1>/g, ""), /telemetry|one machine/i);
+test("the privacy page describes only today: telemetry and command logging were both dropped", () => {
+  assert.doesNotMatch(page("privacy/").replace(/<(style|script)[\s\S]*?<\/\1>/g, ""), /telemetry|one machine|command logging|will be recorded/i);
 });
