@@ -1,7 +1,7 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  // Served at portfolio.lazie.workers.dev (worker "portfolio", account subdomain "lazie"). Assets only for now: no `main` until the
-  // telemetry Worker exists (ADR 0002). Static asset requests are free and unlimited.
+  // Served at portfolio.lazie.workers.dev (worker "portfolio", account subdomain "lazie"). Assets only, no `main`: the site
+  // records nothing and runs nothing on the server. Static asset requests are free and unlimited.
   "name": "portfolio",
   "compatibility_date": "2026-11-21",
   "assets": {

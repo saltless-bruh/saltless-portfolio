@@ -151,7 +151,7 @@ const COMPOSE: Record<StaticScreen, (c: Content) => Row[]> = {
  * The room's art on a text page: decoration, so no alt text. The attributes carry the 3x size (the
  * layout never jumps); the CSS may pick another whole-number scale.
  */
-const ART = { box: [76, 48], cv: [95, 61], camera: [117, 100], mailbox: [115, 101] } as const;
+const ART = { box: [76, 53], cv: [95, 61], camera: [117, 100], mailbox: [115, 106] } as const;
 const art = (name: keyof typeof ART): string =>
   `    <img class="art art-${name}" src="/room/${name}.png" width="${ART[name][0] * 3}" height="${ART[name][1] * 3}" alt="">`;
 
@@ -268,7 +268,7 @@ export function shellHtml(c: Content, fontWoff2Base64: string, fs: Node): string
     { cls: "b be", runs: head!.runs.map((r) => ({ ...r, cls: undefined })) },
     { runs: [
       { ...cmdline!.runs[0]!, cls: "b be" },
-      ...[...typed].map((ch, i) => ({ col: INPUT_COL + i, text: ch, cls: `b bt-${i}` })),
+      ...[...typed].map((ch, i) => ({ col: INPUT_COL + i, text: ch, style: "accent" as const, cls: `b bt-${i}` })),
     ] },
     ...helpRows.map((r, i) => ({ ...r, cls: [r.cls, "b", `bh-${i}`].filter(Boolean).join(" ") })),
     { runs: [] },

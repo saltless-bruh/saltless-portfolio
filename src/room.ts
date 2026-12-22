@@ -13,6 +13,8 @@ export type Screen = { tl: Pt; tr: Pt; br: Pt; bl: Pt };
 export const SCENE: { w: number; h: number } = geom.scene;
 /** The one loop every moving part steps on: 24 steps of 250 ms. */
 export const LOOP: { steps: number; stepMs: number } = { steps: geom.steps, stepMs: geom.stepMs };
+/** The other pages' pictures (art/room-iso/pages.py): one breath of the cat, on the room's own beat. */
+export const PAGE_LOOP: { steps: number; stepMs: number } = { steps: 12, stepMs: geom.stepMs };
 /** The main screen wakes the shell, the vertical one opens napping. */
 export const SCREENS: { main: Screen; side: Screen } = { main: geom.main as Screen, side: geom.side as Screen };
 

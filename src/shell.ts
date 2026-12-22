@@ -23,7 +23,7 @@ export function promptRows(c: Content): Row[] {
     { col: 0, text: PROMPT_OPEN, style: "muted" as const },
   ];
   let col = PROMPT_OPEN.length;
-  const push = (text: string, style: "muted" | "accent" | "text", cls?: string) => {
+  const push = (text: string, style: "muted" | "accent" | "text" | "info", cls?: string) => {
     head.push({ col, text, style, cls } as never);
     col += [...text].length;
   };
@@ -32,7 +32,7 @@ export function promptRows(c: Content): Row[] {
   push(c.prompt.host, "text");
   push(PROMPT_PATH_OPEN, "muted");
   // Classed so the client can follow `cd`: the path changes length, and the bracket after it moves.
-  push(`~/${c.login}`, "text", "cwd");
+  push(`~/${c.login}`, "info", "cwd");
   push(PROMPT_PATH_CLOSE, "muted", "cwd-end");
   return [
     { runs: head },

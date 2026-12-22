@@ -3,14 +3,14 @@ import { gridCss, GUTTER_PX, maxContentPx, COLS_WIDE } from "./grid.ts";
 
 import { bandedFill, RAMP } from "./wordmark.ts";
 import { mascotCss, MASCOT_COLS } from "./mascot.ts";
-import { SCENE, LOOP, WAKE } from "./room.ts";
+import { SCENE, LOOP, PAGE_LOOP, WAKE } from "./room.ts";
 
 const themeVars = (theme: "dark" | "light"): string => {
   const p = PALETTES[theme];
   return [
     `--bg: ${p.bg}`, `--surface: ${p.surface}`, `--border: ${p.border}`,
     `--text: ${p.text}`, `--muted: ${p.muted}`, `--accent: ${p.accent}`,
-    `--warning: ${p.warning}`, `--error: ${p.error}`,
+    `--warning: ${p.warning}`, `--error: ${p.error}`, `--info: ${p.info}`,
     `--f-bg: ${RAMP.bg}`,
   ].join("; ");
 };
@@ -68,6 +68,10 @@ pre, code, kbd, samp { font-family: inherit; font-size: 1em }
 .accent { color: var(--accent) }
 .warning { color: var(--warning) }
 .error { color: var(--error) }
+.info { color: var(--info) }
+/* The panel's palette: each run's own colour fills its cells, so the blocks meet without the glyphs' soft seams. */
+.swatches { margin-top: calc(var(--cell-h) * .5) }
+.swatches > span, .swatches > span:last-child { width: max-content; background: currentColor }
 .bold, .accent-bold { font-weight: 700 }
 .accent-bold { color: var(--accent) }
 
@@ -189,9 +193,13 @@ ${(["main", "side"] as const).map((m) => {
   html.entered .room-layer { display: none }
 }
 /* man's status line, pinned to the bottom in reverse video, the way less draws it. */
-.art { display: block; image-rendering: pixelated }
+/* Each picture is one sheet of whole frames side by side; the box shows one, and the loop steps along
+   them (as .room-loop does). Reduced motion keeps the first frame. */
+.art { display: block; image-rendering: pixelated; object-fit: cover; object-position: 0 0 }
+@media (prefers-reduced-motion: no-preference) { .art { animation: art-loop ${PAGE_LOOP.steps * PAGE_LOOP.stepMs / 1000}s steps(${PAGE_LOOP.steps}) infinite } }
+@keyframes art-loop { to { object-position: ${+((PAGE_LOOP.steps / (PAGE_LOOP.steps - 1)) * 100).toFixed(6)}% 0 } }
 .art-box { margin-top: calc(var(--cell-h) * 1.5) }
-@media (min-width: 440px) { .art-box { width: ${76 * 5}px; height: ${48 * 5}px } }
+@media (min-width: 440px) { .art-box { width: ${76 * 5}px; height: ${53 * 5}px } }
 /* Beside the opening lines, which stop at 64 columns, and only where the window has room for both. */
 .art-cv { display: none }
 @media (min-width: 900px) { .art-cv { display: block; position: absolute; top: var(--cell-h); left: calc(var(--gutter) + var(--cell-w) * 68) } }
@@ -210,7 +218,7 @@ ${(["main", "side"] as const).map((m) => {
 .plate-words p { margin: 0; max-width: 66ch; line-height: 1.6; text-wrap: pretty }
 .cells + p { margin-top: calc(var(--cell-h) * 2) }
 .plate-stage { display: grid; place-items: center; padding: calc(var(--cell-h) * 1.5) var(--cell-w) }
-@media (max-width: 440px) { .plate-stage .art { height: auto } .art-camera { width: ${117 * 2}px } .art-mailbox { width: ${115 * 2}px } }
+@media (max-width: 440px) { .art-camera { width: ${117 * 2}px; height: ${100 * 2}px } .art-mailbox { width: ${115 * 2}px; height: ${106 * 2}px } }
 @container screen (min-width: 1000px) {
   .plate { grid-template-columns: 1fr auto }
   .plate-words { padding: calc(var(--cell-h) * 3) calc(var(--cell-w) * 4) }

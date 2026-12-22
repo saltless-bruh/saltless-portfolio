@@ -7,7 +7,7 @@ import { motdRows } from "../src/motd.ts";
 import { renderRowsHtml, esc } from "../src/rows.ts";
 import { shellHtml, screenHtml, notFoundHtml } from "../src/html.ts";
 import { css } from "../src/css.ts";
-import { ROOM_ASSETS } from "../src/room.ts";
+import { ROOM_ASSETS, LOOP, PAGE_LOOP } from "../src/room.ts";
 
 const c = loadContent();
 const text = (rows: { runs: { text: string }[] }[]) => rows.map((r) => r.runs.map((x) => x.text).join("")).join("\n");
@@ -85,15 +85,31 @@ test("404, the résumé, privacy and contact carry the room's art, decorative an
     [screenHtml(c, "", "privacy"), "camera"], [screenHtml(c, "", "contact"), "mailbox"]] as const) {
     assert.ok(ROOM_ASSETS.includes(`${name}.png`), name);
     const png = readFileSync(new URL(`../art/room/${name}.png`, import.meta.url));
-    const [w, h] = [png.readUInt32BE(16), png.readUInt32BE(20)];
+    const [w, h] = [png.readUInt32BE(16) / PAGE_LOOP.steps, png.readUInt32BE(20)];
+    assert.ok(Number.isInteger(w), `${name}: a sheet of whole frames`);
     assert.ok(page.includes(`<img class="art art-${name}" src="/room/${name}.png" width="${w * 3}" height="${h * 3}" alt="">`), name);
   }
   for (const name of ["camera", "mailbox"]) {
-    const w = readFileSync(new URL(`../art/room/${name}.png`, import.meta.url)).readUInt32BE(16);
+    const w = readFileSync(new URL(`../art/room/${name}.png`, import.meta.url)).readUInt32BE(16) / PAGE_LOOP.steps;
     assert.ok(s.includes(`.art-${name} { width: ${w * 2}px`), `${name} on a phone: exactly twice its own size`);
   }
   assert.match(s, /\.art \{[^}]*image-rendering: pixelated/);
   assert.match(s, /\.art-cv \{ display: none \}/, "no room beside the text on a phone, so it is not there");
+});
+
+test("the pages' pictures step on the room's beat, whole frames only, and hold still for reduced motion", () => {
+  const s = css("");
+  assert.equal(PAGE_LOOP.stepMs, LOOP.stepMs, "one clock for every picture on the site");
+  assert.equal(LOOP.steps % PAGE_LOOP.steps, 0, "a page's loop fits the room's a whole number of times");
+  assert.match(s, /\.art \{[^}]*object-fit: cover; object-position: 0 0/, "without motion: the first frame");
+  assert.match(s, new RegExp(`@media \\(prefers-reduced-motion: no-preference\\) \\{ \\.art \\{ animation: art-loop ${PAGE_LOOP.steps * PAGE_LOOP.stepMs / 1000}s steps\\(${PAGE_LOOP.steps}\\) infinite`));
+});
+
+test("the shell's panel ends in the page's own palette, one block per role", () => {
+  const rows = motdRows(c), i = rows.findIndex((r) => r.cls === "swatches");
+  assert.equal(rows[i - 1]!.runs[0]!.text, "uptime:");
+  assert.deepEqual(rows[i]!.runs.map((r) => r.style), ["error", "warning", "accent", "info", "muted", "text"]);
+  assert.ok(rows[i]!.runs.every((r, k) => r.text === "\u2588\u2588\u2588" && r.col === k * 3));
 });
 
 test("the two short pages are one framed plate: a title, the words, and the picture on its stage", () => {

@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { run, distance, nearest, type Cfg, type Outcome } from "../src/client/commands.ts";
+import { run, distance, nearest, typedHtml, type Cfg, type Outcome } from "../src/client/commands.ts";
 import type { Node } from "../src/client/fs.ts";
 import { loadContent } from "../src/content.ts";
 
@@ -121,4 +121,20 @@ test("every help entry can be clicked: a screen is a link that runs its command,
   const first = (cmd: string) => out.rows.flatMap((r) => r.runs).find((r) => r.text === cmd);
   assert.deepEqual([first("resume")?.cmd, first("resume")?.href], ["resume", "/resume"]);
   assert.deepEqual([first("ls · cd · cat")?.cmd, first("ls · cd · cat")?.href], ["ls ops", undefined]);
+});
+
+test("colour says what a word is: places are blue, everything else keeps its role", () => {
+  const styles = (cmd: string, cwd: string[] = []) => { const o = run(cmd, cfg, cwd); return o.kind === "rows" ? o.rows.flatMap((r) => r.runs.map((x) => [x.text, x.style])) : []; };
+  assert.deepEqual(styles("ls"), [["ops/", "info"]]);
+  assert.deepEqual(styles("ls ops").filter(([, s]) => s === "info").map(([t]) => t), ["reports/", "writeups/"]);
+  assert.deepEqual(styles("pwd", ["ops"]), [["~/saltless-bruh/ops", "info"]]);
+});
+
+test("a typed line turns green at its first word, once that word is a command, as Kali's zsh does", () => {
+  assert.equal(typedHtml("ls ops", cfg), '<span class="accent">ls</span> ops');
+  assert.equal(typedHtml("  resume", cfg), '  <span class="accent">resume</span>');
+  assert.equal(typedHtml("-h", cfg), '<span class="accent">-h</span>');
+  assert.equal(typedHtml("resum", cfg), "resum");
+  assert.equal(typedHtml("nope <b>", cfg), "nope &lt;b&gt;");
+  assert.equal(typedHtml("", cfg), "");
 });

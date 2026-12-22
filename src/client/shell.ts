@@ -1,6 +1,6 @@
 import { renderRowsHtml } from "../rows.ts";
 import type { Row } from "../rows.ts";
-import { run, BUILTINS, type Cfg, type Outcome } from "./commands.ts";
+import { run, typedHtml, BUILTINS, type Cfg, type Outcome } from "./commands.ts";
 import { completeLine, remember, loadHistory, Recall } from "./readline.ts";
 import { resolve, completePath, validCwd, fitPath } from "./fs.ts";
 import { scramble } from "./scramble.ts";
@@ -67,13 +67,9 @@ let correcting: { from: string; to: string } | null = null;
 
 const caret = (text: string): string => {
   const head = text.slice(0, text.length);
-  return `<span class="text" style="--c:${cfg.inputCol}">${escape(head)}</span>`
+  return `<span class="text" style="--c:${cfg.inputCol}">${typedHtml(head, cfg)}</span>`
     + `<span class="caret" style="--c:${cfg.inputCol + [...head].length}"> </span>`;
 };
-
-function escape(s: string): string {
-  return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
-}
 
 const SIGIL = cmdline.innerHTML;
 const known = [...cfg.screens.map((s) => s.cmd), ...BUILTINS];
@@ -140,7 +136,7 @@ function paint(): void {
 /** The executed line and its output become history; the live prompt stays at the bottom. */
 function commit(rows: Row[]): void {
   const echoed = `<div class="row">${promptHead.innerHTML}</div>`
-    + `<div class="row">${SIGIL}<span class="text" style="--c:${cfg.inputCol}">${escape(io.value)}</span></div>`;
+    + `<div class="row">${SIGIL}<span class="text" style="--c:${cfg.inputCol}">${typedHtml(io.value, cfg)}</span></div>`;
   log.insertAdjacentHTML("beforeend", echoed + (rows.length ? renderRowsHtml(rows) : "") + `<div class="row"></div>`);
 }
 

@@ -1,3 +1,4 @@
+import { esc } from "../rows.ts";
 import type { Row } from "../rows.ts";
 import { ls, cd, cat, displayPath, type Node } from "./fs.ts";
 
@@ -69,6 +70,16 @@ export function nearest(typed: string, known: string[]): string | undefined {
   return bestD > 0 && bestD <= correctWithin(typed) ? best : undefined;
 }
 
+/** Every first word `run` answers, the short spellings of help and exit included. */
+const isCommand = (word: string, cfg: Cfg): boolean =>
+  [...BUILTINS, "-h", "--help", "?", "q"].includes(word) || cfg.screens.some((s) => s.cmd === word);
+
+/** The typed line as HTML: its first word is green once it is a command, the way Kali's zsh highlights it. */
+export function typedHtml(line: string, cfg: Cfg): string {
+  const [, pad, word, rest] = /^(\s*)(\S*)([\s\S]*)$/.exec(line)!;
+  return pad + (isCommand(word!, cfg) ? `<span class="accent">${esc(word!)}</span>` : esc(word!)) + esc(rest!);
+}
+
 export function run(input: string, cfg: Cfg, cwd: string[] = []): Outcome {
   const typed = input.trim();
   if (!typed) return { kind: "nothing" };
@@ -111,7 +122,7 @@ export function run(input: string, cfg: Cfg, cwd: string[] = []): Outcome {
     // As many columns as fit the narrowest screen (40), at least one: the last entry needs only its own width.
     const per = Math.max(1, Math.floor((40 + 2) / pad));
     for (let i = 0; i < r.entries.length; i += per) {
-      rows.push({ runs: r.entries.slice(i, i + per).map((e, j) => ({ col: j * pad, text: e, style: e.endsWith("/") ? "accent" as const : "text" as const })) });
+      rows.push({ runs: r.entries.slice(i, i + per).map((e, j) => ({ col: j * pad, text: e, style: e.endsWith("/") ? "info" as const : "text" as const })) });
     }
     return { kind: "rows", status: 0, rows };
   }
@@ -124,7 +135,7 @@ export function run(input: string, cfg: Cfg, cwd: string[] = []): Outcome {
     return r.go ? { kind: "go", to: r.go } : { kind: "rows", status: r.status, rows: [line(r.error!, "error")] };
   }
   if (word === "pwd") {
-    return { kind: "rows", status: 0, rows: [line(cfg.home + displayPath(cwd).slice(1), "text")] };
+    return { kind: "rows", status: 0, rows: [line(cfg.home + displayPath(cwd).slice(1), "info")] };
   }
   const screen = cfg.screens.find((s) => s.cmd === word);
   if (screen) return { kind: "go", to: `/${screen.cmd}` };

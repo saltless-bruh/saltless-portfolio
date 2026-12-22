@@ -13,7 +13,7 @@ import { COLS, colX, rowBaselineY } from "./grid.ts";
  * Session actually uses are these. `accent-bold` is the Statusline's emphasis, where the selected
  * effort level has to be both the brightest thing on its row and the heaviest.
  */
-export type Style = "text" | "muted" | "accent" | "warning" | "error" | "bold" | "accent-bold";
+export type Style = "text" | "muted" | "accent" | "warning" | "error" | "info" | "bold" | "accent-bold";
 /**
  * `cls` attaches an animation hook to a single run, e.g. the spinner glyph.
  *

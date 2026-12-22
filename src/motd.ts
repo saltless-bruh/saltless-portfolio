@@ -5,6 +5,8 @@ import { bannerArt, bannerWidthCols } from "./banner.ts";
 /** Structural marks: glyphs carrying no lexical content, so they belong to the generator. */
 const OK = "[  OK  ]";
 const FAILED = "[FAILED]";
+const SWATCH = "\u2588\u2588\u2588";
+const SWATCHES = ["error", "warning", "accent", "info", "muted", "text"] as const;
 const BRACKET_OPEN = "[";
 const BRACKET_CLOSE = "]";
 
@@ -44,6 +46,8 @@ export function motdRows(c: Content): Row[] {
     ];
     rows.push({ runs });
   }
+  // fastfetch ends in the terminal's palette. These are this page's real colours, one block per role.
+  rows.push({ cls: "swatches", runs: SWATCHES.map((style, i) => ({ col: i * SWATCH.length, text: SWATCH, style })) });
   rows.push(blank());
 
   // systemd-style, polychrome and ragged on purpose: one hue on aligned columns read as a web

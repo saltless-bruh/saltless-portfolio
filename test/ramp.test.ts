@@ -59,6 +59,13 @@ test("a colour outside sRGB is reported as outside it", () => {
   assert.ok(!inGamut([0, -0.2, 0]));
 });
 
+test("info, the blue for places, reads on both surfaces in both themes", () => {
+  for (const theme of THEMES) {
+    const p = PALETTES[theme];
+    for (const on of [p.bg, p.surface]) assert.ok(contrastRatio(p.info, on) >= 4.5, `${theme}: ${contrastRatio(p.info, on).toFixed(2)}:1 on ${on}`);
+  }
+});
+
 // ---- the toggle's gradient -------------------------------------------------------------------
 
 for (const theme of THEMES) {

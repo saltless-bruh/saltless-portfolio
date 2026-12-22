@@ -7,6 +7,8 @@ export type ThemeName = "dark" | "light";
 export type Palette = {
   bg: string; surface: string; border: string; text: string;
   muted: string; accent: string; warning: string; error: string;
+  /** Blue: a place (a directory, a path), as `ls` colours one on Kali. */
+  info: string;
 };
 
 // Everforest Hard, aqua-green accent. Every text role >= 4.5:1 on both bg and surface.
@@ -18,9 +20,11 @@ export const PALETTES: Record<ThemeName, Palette> = {
   dark: {
     bg: "#272e33", surface: "#2e383c", border: "#677279", text: "#d3c6aa",
     muted: "#9da9a0", accent: "#83c092", warning: "#dbbc7f", error: "#e78183",
+    info: "#7fbbb3",
   },
   light: {
     bg: "#fffbef", surface: "#f8f5e4", border: "#8d9978", text: "#5c6a72",
     muted: "#667466", accent: "#3f7d4e", warning: "#926900", error: "#cd3a37",
+    info: "#2b7399",
   },
 };

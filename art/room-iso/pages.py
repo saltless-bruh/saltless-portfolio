@@ -11,18 +11,28 @@ import items as I
 
 I.H = 190                       # these pictures stand on a base, which reaches lower than the room does
 P, W, H = I.P, I.W, I.H
-CAT = Image.open("cat-sheet-iso.png").convert("RGBA").crop((20, 0, 40, 20))
+# One loop for all of them, on the room's clock: 12 steps of 250 ms, one breath of the cat (the room's own, anim.py)
+# and one z drifting up. Nothing else moves. A layer that moves is a function of the step; the rest are images.
+STEPS = 12
+BREATH = [0, 0, 0, 0, 1, 1, 2, 2, 2, 1, 1, 0]
+SHEET = Image.open("cat-sheet-iso.png").convert("RGBA")
+def CAT(t): return SHEET.crop((BREATH[t] * 20, 0, BREATH[t] * 20 + 20, 20))
 
 def lay(f, outline=True):
     L = I.Layer("page", outline); f(L)
     if outline: L.outline()
     return L.im
 def at(im, p):
+    if callable(im): return lambda t: at(im(t), p)
     o = Image.new("RGBA", (W, H)); o.alpha_composite(im, p); return o
-def stack(*layers):
-    o = Image.new("RGBA", (W, H))
-    for l in layers: o.alpha_composite(l)
-    return o.crop(o.getbbox())
+def stack(*layers):   # the steps side by side, cut to one box that holds all of them
+    fs = [Image.new("RGBA", (W, H)) for _ in range(STEPS)]
+    for t, o in enumerate(fs):
+        for l in layers: o.alpha_composite(l(t) if callable(l) else l)
+    bs = [o.getbbox() for o in fs]; b = (min(x[0] for x in bs), min(x[1] for x in bs), max(x[2] for x in bs), max(x[3] for x in bs))
+    w = b[2] - b[0]; sheet = Image.new("RGBA", (w * STEPS, b[3] - b[1]))
+    for t, o in enumerate(fs): sheet.paste(o.crop(b), (w * t, 0))
+    return sheet
 def shadow(*quads):   # flat see-through black, so it works on the dark page and the light one
     o = lay(lambda L: [L.poly([(a, b, 0), (c, b, 0), (c, d, 0), (a, d, 0)], "#000000") for a, b, c, d in quads], False)
     o.putalpha(o.split()[3].point(lambda a: 46 if a else 0)); return o
@@ -33,7 +43,13 @@ def dots(rows, x, y, col, slope=False):   # slope: each 3-wide digit stays uprig
             if ch == "#": p[x + i, y + j + (i // 4 * 2 if slope else 0)] = (*I.h(col), 255)
     return o
 Z = ["####", "..#.", ".#..", "####"]
-def zz(x, y, near, far): return [dots(Z, x, y, near), dots(Z, x + 5, y - 6, far)]
+def zz(x, y, col):   # two z on one path, 6 px a loop: the lower one ends where the upper one began, so the loop closes
+    def drift(dx, dy, alpha):
+        def f(t):
+            o = dots(Z, x + dx + t * 5 // STEPS, y + dy - t // 2, col)
+            o.putalpha(o.split()[3].point(lambda a: alpha[t * len(alpha) // STEPS] if a else 0)); return o
+        return f
+    return [drift(0, 0, [255]), drift(5, -6, [190, 125, 60])]   # it thins out in hard steps, on any page colour
 
 # ---- 404
 BX = (30, 22, 39.5, 30.5, 8)
@@ -60,7 +76,7 @@ N404 = ["#.#.###.#.#", "#.#.#.#.#.#", "###.#.#.###", "..#.#.#...#", "..#.###...#
 cx, cy = P(34.75, 26.25, 2)
 box = stack(shadow((30, 22, 42, 31.3), (43, 24, 48.8, 29.6), (33, 34, 38.8, 39.6), (22, 29, 27.8, 34.6)),
             lay(box_back), at(CAT, (cx - 10, cy - 16)), lay(box_front), dots(N404, *P(31.2, 30.5, 6.2), "#5c4a3c", True),
-            paper(43, 24, 5), paper(33, 34, 5), paper(22, 29, 5), *zz(cx + 8, cy - 22, "#859289", "#56635f"))
+            paper(43, 24, 5), paper(33, 34, 5), paper(22, 29, 5), *zz(cx + 8, cy - 22, "#859289"))
 
 # ---- /resume
 SX, SY, SW, SD = 22, 12, 20, 25
@@ -80,7 +96,7 @@ def padlock(L):
 flag = lay({n: f for n, _, f in I.ITEMS}["flag"], False); flag = flag.crop(flag.getbbox())
 bx, by = P(35.5, 28, 0); fx, fy = P(24.5, 14.5, 0)
 cv = stack(shadow((22, 12, 43.2, 37.8)), lay(sheet), at(flag, (fx, fy - 18)), lay(padlock),
-           at(CAT, (bx - 10, by - 14)), *zz(bx + 11, by - 9, "#495156", "#6b7a75"))
+           at(CAT, (bx - 10, by - 14)), *zz(bx + 11, by - 9, "#495156"))
 
 # ---- /privacy: a camera nobody plugged in, the cat asleep in front of it
 def plug(L):
@@ -129,7 +145,7 @@ def cord(L):
 
 bx, by = P(33.5, 34, 0)
 camera = stack(base(26, 13, 56, 40, "#6b7a75", "#7f8c86", "#495156", "#3a4347", 5.4), shadow((29, 18, 36.5, 25), (50, 22, 53.6, 31.6), (30, 31.5, 37.5, 37.5)), lay(cord, False), lay(stand), lay(joint), lay(body), lay(face, False), lay(hood),
-               lay(plug), lay(strip), at(CAT, (bx - 10, by - 14)), *zz(bx - 15, by - 15, "#859289", "#56635f"))
+               lay(plug), lay(strip), at(CAT, (bx - 10, by - 14)), *zz(bx - 15, by - 15, "#859289"))
 
 # ---- /contact: the mailbox, full, the cat asleep on it ("replies may be slow")
 def flat(L,x,y,w,d,c,z=0): L.poly([(x,y,z),(x+w,y,z),(x+w,y+d,z),(x,y+d,z)],c)
@@ -167,7 +183,7 @@ bx, by = P(MX, 21, MZ + MS + MA)
 TUFTS = [(x, y, "#7f9a78") for x, y in ((25, 19), (28, 25), (47, 19), (45, 38), (33, 40), (24.5, 30), (49, 31), (38, 18))]
 mailbox_art = stack(base(22, 15, 51, 42, "#4f6552", "#4f6552", "#6e5640", "#57442f", 99, TUFTS),
   shadow((31, 20, 40, 27), (42, 23, 49.7, 28.7), (39, 34, 46.7, 39.7), (25, 34, 32.7, 39.7)), lay(post), lay(mailbox), lay(mflag), lay(door), lay(letters),
-  envelope(42, 23), envelope(39, 34, seal="#83c092"), envelope(25, 34, seal="#dbbc7f"), at(CAT, (bx - 10, by - 15)), *zz(bx + 9, by - 18, "#859289", "#56635f"))
+  envelope(42, 23), envelope(39, 34, seal="#83c092"), envelope(25, 34, seal="#dbbc7f"), at(CAT, (bx - 10, by - 15)), *zz(bx + 9, by - 18, "#859289"))
 
 for name, im in (("box", box), ("cv", cv), ("camera", camera), ("mailbox", mailbox_art)):
-    im.save(f"../room/{name}.png", optimize=True); print(name, im.size)
+    im.save(f"../room/{name}.png", optimize=True); print(name, (im.width // STEPS, im.height))
