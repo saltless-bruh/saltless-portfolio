@@ -1,8 +1,9 @@
 import { esc } from "../rows.ts";
 import type { Row } from "../rows.ts";
-import { ls, cd, cat, displayPath, type Node } from "./fs.ts";
+import { ls, cd, cat, displayPath, nodeAt, type Node } from "./fs.ts";
 
-export type ScreenEntry = { cmd: string; blurb: string };
+/** `href` is set where the page is not at `/<cmd>`: a list page, which has a folder of the same path. */
+export type ScreenEntry = { cmd: string; blurb: string; href?: string };
 export type Cfg = {
   screens: ScreenEntry[];
   notFound: string;
@@ -70,6 +71,25 @@ export function nearest(typed: string, known: string[]): string | undefined {
   return bestD > 0 && bestD <= correctWithin(typed) ? best : undefined;
 }
 
+const pageOf = (s: ScreenEntry): string => s.href ?? `/${s.cmd}`;
+
+/** A list page's blurb with the number of files in its folder, so the words cannot fall behind the work. */
+function blurbOf(s: ScreenEntry, cfg: Cfg): string {
+  const n = s.href ? nodeAt(cfg.fs, s.href.split("/").filter(Boolean)) : null;
+  return n?.dir ? s.blurb.replace("{n}", String(Object.keys(n.kids).length)) : s.blurb;
+}
+
+/**
+ * What a click on a name in `ls` runs: a list page's own command, `ls` for another folder, `cat` for a
+ * file. The path starts at home, because an old listing is still there to click after a later `cd`.
+ */
+function opens(at: string[], cfg: Cfg): { cmd: string; href?: string } {
+  const page = cfg.screens.find((s) => s.href === `/${at.join("/")}/`);
+  if (page) return { cmd: page.cmd, href: page.href! };
+  const n = nodeAt(cfg.fs, at)!, path = `~/${at.join("/")}`;
+  return n.dir ? { cmd: `ls ${path}` } : { cmd: `cat ${path}`, href: n.href };
+}
+
 /** Every first word `run` answers, the short spellings of help and exit included. */
 const isCommand = (word: string, cfg: Cfg): boolean =>
   [...BUILTINS, "-h", "--help", "?", "q"].includes(word) || cfg.screens.some((s) => s.cmd === word);
@@ -97,7 +117,7 @@ export function run(input: string, cfg: Cfg, cwd: string[] = []): Outcome {
   if (word === "help" || word === "-h" || word === "--help" || word === "?") {
     // Each entry is clickable: a screen runs its own command (and is a link to its page without
     // the script); the files entry names three commands, so it runs the one its content picks.
-    const entries = [...cfg.screens.map((s) => ({ ...s, run: s.cmd, href: `/${s.cmd}` })), { ...cfg.filesHelp, href: undefined }];
+    const entries = [...cfg.screens.map((s) => ({ cmd: s.cmd, blurb: blurbOf(s, cfg), run: s.cmd, href: pageOf(s) as string | undefined })), { ...cfg.filesHelp, href: undefined }];
     const pad = Math.max(...entries.map((s) => s.cmd.length)) + 2;
     return {
       kind: "rows",
@@ -122,7 +142,7 @@ export function run(input: string, cfg: Cfg, cwd: string[] = []): Outcome {
     // As many columns as fit the narrowest screen (40), at least one: the last entry needs only its own width.
     const per = Math.max(1, Math.floor((40 + 2) / pad));
     for (let i = 0; i < r.entries.length; i += per) {
-      rows.push({ runs: r.entries.slice(i, i + per).map((e, j) => ({ col: j * pad, text: e, style: e.endsWith("/") ? "info" as const : "text" as const })) });
+      rows.push({ runs: r.entries.slice(i, i + per).map((e, j) => ({ col: j * pad, text: e, style: e.endsWith("/") ? "info" as const : "text" as const, ...opens(r.at![i + j]!, cfg) })) });
     }
     return { kind: "rows", status: 0, rows };
   }
@@ -138,7 +158,7 @@ export function run(input: string, cfg: Cfg, cwd: string[] = []): Outcome {
     return { kind: "rows", status: 0, rows: [line(cfg.home + displayPath(cwd).slice(1), "info")] };
   }
   const screen = cfg.screens.find((s) => s.cmd === word);
-  if (screen) return { kind: "go", to: `/${screen.cmd}` };
+  if (screen) return { kind: "go", to: pageOf(screen) };
 
   const did = nearest(word, known);
   if (did) return { kind: "correct", from: word, to: did };

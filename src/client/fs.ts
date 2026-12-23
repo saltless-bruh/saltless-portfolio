@@ -22,7 +22,7 @@ export function resolve(tree: Node, cwd: string[], path: string): string[] | nul
   return nodeAt(tree, at) ? at : null;
 }
 
-function nodeAt(tree: Node, at: string[]): Node | null {
+export function nodeAt(tree: Node, at: string[]): Node | null {
   let n: Node = tree;
   for (const p of at) {
     if (!n.dir) return null;
@@ -39,16 +39,17 @@ function entries(n: Node & { dir: true }): string[] {
   return [...names.filter((k) => n.kids[k]!.dir).map((k) => `${k}/`), ...names.filter((k) => !n.kids[k]!.dir)];
 }
 
-export type LsResult = { entries: string[]; note?: string; error?: string; status: number };
+/** `at` is where each entry is, from home: what a click on its name opens. */
+export type LsResult = { entries: string[]; at?: string[][]; note?: string; error?: string; status: number };
 
 /** GNU `ls`, as Kali ships it: exit status 2 when a path is missing. */
 export function ls(tree: Node, cwd: string[], arg: string | undefined, emptyNote: string): LsResult {
   const at = resolve(tree, cwd, arg ?? ".");
   if (!at) return { entries: [], error: `ls: cannot access '${arg}': No such file or directory`, status: 2 };
   const n = nodeAt(tree, at)!;
-  if (!n.dir) return { entries: [arg!], status: 0 };
+  if (!n.dir) return { entries: [arg!], at: [at], status: 0 };
   const list = entries(n);
-  return list.length ? { entries: list, status: 0 } : { entries: [], note: emptyNote, status: 0 };
+  return list.length ? { entries: list, at: list.map((e) => [...at, e.replace(/\/$/, "")]), status: 0 } : { entries: [], note: emptyNote, status: 0 };
 }
 
 export function cd(tree: Node, cwd: string[], arg: string | undefined): { cwd?: string[]; error?: string; status: number } {

@@ -4,7 +4,8 @@ import { rowsToFullText } from "./rows.ts";
 
 export type BootState = "ok" | "failed" | "note";
 export type BootLine = { state: BootState; text: string };
-export type ScreenEntry = { cmd: string; blurb: string };
+/** `href` is for a page that is not at `/<cmd>`: a list of files in ops/, whose number `{n}` in the blurb becomes. */
+export type ScreenEntry = { cmd: string; blurb: string; href?: string };
 export type StackRow = { label: string; items: string[] };
 /** `href` only for a repo outside the owner's own account; `did` is the depth under the one-line blurb. */
 export type Repo = { name: string; blurb: string; did: string[]; href?: string };
@@ -161,7 +162,7 @@ export function validateContent(raw: unknown): Content {
   });
   const screens = arr(c.screens, "screens").map((v, i) => {
     const s = obj(v, `screens[${i}]`);
-    return { cmd: str(s.cmd, `screens[${i}].cmd`), blurb: str(s.blurb, `screens[${i}].blurb`) };
+    return { cmd: str(s.cmd, `screens[${i}].cmd`), blurb: str(s.blurb, `screens[${i}].blurb`), ...(s.href === undefined ? {} : { href: str(s.href, `screens[${i}].href`) }) };
   });
   const cmds = new Set(screens.map((s) => s.cmd));
   if (cmds.size !== screens.length) throw new Error("content.json: two screens share a cmd, so one URL has two meanings");
