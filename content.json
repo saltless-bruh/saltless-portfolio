@@ -14,7 +14,7 @@
     "privacy": "What this site records about its visitors, in a few lines.",
     "contact": "How to reach LAZIE: email, GitHub, LinkedIn and Telegram.",
     "writeups": "CTF and cryptography olympiad problems by LAZIE, each one explained step by step.",
-    "labs": "Web security training labs by LAZIE: what was wrong, how it broke, and how to fix it.",
+    "labs": "Web security, forensics and malware labs by LAZIE: what was wrong, how it broke, and what to do.",
     "notFound": "No page lives at this address."
   },
   "prompt": {
@@ -127,11 +127,12 @@
         ]
       },
       {
-        "name": "seven web security labs, explained",
+        "name": "ten security labs, explained",
         "href": "/ops/labs/",
-        "meta": "portswigger web security academy · 2026-01 to 2026-03",
+        "meta": "web, forensics and malware · 2024-05 to 2026-03",
         "did": [
-          "sql injection, race condition, oauth, file upload, xss, cookies, .git",
+          "web: sql injection, race condition, oauth, file upload, xss, cookies, .git",
+          "also: deleted letters recovered, a virus signature, malware read but not run",
           "each page: the steps, the failed tries, why it worked, how to fix it"
         ]
       }
