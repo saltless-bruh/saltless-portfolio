@@ -79,10 +79,11 @@ test("a page someone can be linked to straight from a CV shows the way back as m
   const { COLS_NARROW } = await import("../src/grid.ts");
   for (const cmd of ["resume", "privacy", "contact"] as const) {
     const html = screenHtml(loadContent(), "", cmd);
-    const m = /<a class="pager" href="\/">([^<]*)<\/a>/.exec(html);
+    const m = /<nav class="pagebar">(.*?)<span class="keys">/.exec(html);
     assert.ok(m, `${cmd} has no way back`);
-    assert.equal(m[1], `Manual page ${cmd}(1) (press q to quit)`);
-    assert.ok(m[1].length <= COLS_NARROW, `${cmd}'s status line overflows a phone`);
+    const says = m[1]!.replace(/<[^>]*>/g, "").trim();
+    assert.equal(says, `← home Manual page ${cmd}(1)`);
+    assert.ok(says.length <= COLS_NARROW, `${cmd}'s status line overflows a phone`);
   }
 });
 

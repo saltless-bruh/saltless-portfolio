@@ -41,6 +41,7 @@ if (cfg.active === "napping" && io && cfg.napping) {
   });
   // The email is joined only here, on a click, so the page never holds it whole (contactRows).
   document.addEventListener("click", (e) => {
+    if ((e.target as Element | null)?.closest("[data-print]")) { window.print(); return; }
     const b = (e.target as Element | null)?.closest<HTMLElement>("[data-mail-user]");
     if (!b) return;
     const addr = `${b.dataset.mailUser}@${b.dataset.mailDomain}`;

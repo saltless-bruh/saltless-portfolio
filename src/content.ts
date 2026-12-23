@@ -17,7 +17,8 @@ export type Pentest = { name: string; href: string; meta: string; did: string[] 
 export type Honor = { text: string; href?: string };
 export type Cert = { name: string; state: string };
 export type Resume = {
-  role: string[]; experience: Job[]; testing: Pentest[]; lanes: Lane[]; honors: Honor[]; certs: Cert[];
+  /** Who this is, under the title; `aside` is the joke, which comes after the buttons. */
+  role: string[]; aside: string[]; experience: Job[]; testing: Pentest[]; lanes: Lane[]; honors: Honor[]; certs: Cert[];
   stack: StackRow[]; education: string[]; links: Link[];
 };
 export type Section = { heading: string; lines: string[] };
@@ -170,6 +171,7 @@ export function validateContent(raw: unknown): Content {
   const r = obj(c.resume, "resume");
   const resume: Resume = {
     // A blank line is a paragraph break, as in privacy.
+    aside: arr(r.aside, "resume.aside").map((v, i) => str(v, `resume.aside[${i}]`)),
     role: arr(r.role, "resume.role").map((v, i) => { if (typeof v !== "string") throw new Error(`content.json: resume.role[${i}] must be a string`); return v; }),
     experience: arr(r.experience, "resume.experience").map((v, i) => {
       const o = obj(v, `resume.experience[${i}]`);

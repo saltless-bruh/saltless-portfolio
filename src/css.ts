@@ -139,7 +139,7 @@ pre, code, kbd, samp { font-family: inherit; font-size: 1em }
 @media (min-width: 1120px) {
   .reader { display: grid; justify-content: center; column-gap: 6ch; grid-template-columns: minmax(0, 80ch) }
   .reader:has(.reader-rail) { grid-template-columns: minmax(0, 80ch) calc(160px * var(--art)) }
-  .reader-rail { position: sticky; top: 1em; align-self: start; max-height: calc(100vh - 2em); overflow-y: auto }
+  .reader-rail { position: sticky; top: 1em; align-self: start; max-height: calc(100vh - 6em); overflow-y: auto }
   .toc { display: block }
   .toc p { color: var(--muted); margin: 0 0 .3em }
   .toc ol { list-style: none; margin: 0; padding: 0 }
@@ -160,7 +160,6 @@ pre, code, kbd, samp { font-family: inherit; font-size: 1em }
 .writeups h3 a { text-decoration: none }
 .writeups h3 a::after { content: ""; position: absolute; inset: 0 }
 .writeups li:hover h3 a, .writeups h3 a:focus-visible { text-decoration: underline }
-.writeups .reader-back { margin-top: 2.4em }
 @media (max-width: 720px) { .writeups li { grid-template-columns: minmax(0, 1fr); gap: .6em } }
 @media (min-width: 1000px) { .writeups { --art: 1; max-width: 150ch } .writeups ul { grid-template-columns: repeat(2, minmax(0, 1fr)) } }
 @media (min-width: 1440px) { .writeups { --art: 2 } }
@@ -218,15 +217,23 @@ ${(["main", "side"] as const).map((m) => {
 .room-mon::before { content: ""; position: absolute; left: 50%; top: 50%; width: max(100%, 24px); height: max(100%, 24px); transform: translate(-50%, -50%) }
 /* Focus is a tint inside the screen: the clip-path that cuts the button to its slant would cut an outline away. */
 .room-mon:focus-visible { outline: none; background: rgb(131 192 146 / .35) }
-/* The hint names a click and a key, which only the overlay has: hidden on the banner and without JS. */
-.room-hint { display: none; margin: 0; text-align: center }
+/* What to do here, for a visitor who has never seen a terminal. The room is night in both themes, so
+   these colors are its own. The hint is only for the overlay: on the banner the shell is right below. */
+.room-doors { margin: 0; padding: 12px 0; text-align: center; color: #9da9a0; line-height: 1.5 }
+.room-doors .door { --accent: #a7c080; --bg: #1e2326; --text: #d3c6aa }
+.room-hint { display: none; margin-right: 2ch }
+/* A door: the one thing to press, in the reverse video of a selected line. */
+a.door, button.door[type] { all: unset; display: inline-block; cursor: pointer; padding: .2em 1.5ch; background: var(--accent); color: var(--bg) }
+a.door:hover, button.door[type]:hover, a.door:focus-visible, button.door[type]:focus-visible { background: var(--text); text-decoration: none }
+.doors { display: flex; flex-wrap: wrap; gap: 1.5ch }
 /* Wide screens: the room covers the window until the monitor is clicked; once entered this session
    it is gone, so / is the shell again. */
 @media (min-width: 720px) and (min-aspect-ratio: 1/1) {
   html.room { overflow: hidden }
-  html.room .room-layer { position: fixed; inset: 0; z-index: 10; display: grid; place-items: center; margin: 0; overflow: hidden }
-  html.room .room-frame { width: min(100vw, 100dvh * ${SCENE.w} / ${SCENE.h}); max-width: none; transform-origin: 0 0 }
-  html.room .room-hint { display: block; position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap }
+  html.room .room-layer { position: fixed; inset: 0; z-index: 10; display: grid; place-content: center; justify-items: center; margin: 0; overflow: hidden }
+  html.room .room-frame { width: min(100vw, (100dvh - 64px) * ${SCENE.w} / ${SCENE.h}); max-width: none; transform-origin: 0 0 }
+  html.room .room-hint { display: inline }
+  html.zooming .room-doors { visibility: hidden }
   html.room .room-glow { display: block }
   html.room .room-mon { clip-path: var(--clip) }
   html.room .room-mon::before { content: none }
@@ -292,9 +299,10 @@ ${(["main", "side"] as const).map((m) => {
   position: fixed; inset: auto 0 0; padding: calc(var(--cell-h) * .5) var(--gutter);
   background: var(--bg); border-top: 3px solid var(--border);
 }
+@media (max-width: 720px), (hover: none) { .keys { display: none } }
 html:has(.pagebar) { scroll-padding-bottom: 4em }
-.pager { background: var(--text); color: var(--bg); text-decoration: none; white-space: pre }
-.pager:hover, .pager:focus-visible { background: var(--accent); outline: none }
+.pagebar .pager { background: var(--text); color: var(--bg); text-decoration: none; white-space: pre }
+.pagebar .pager:hover, .pagebar .pager:focus-visible { background: var(--accent); outline: none }
 
 /* napping, shaped like an agent CLI. Boxes are drawn the way a terminal UI draws them, one cell of
    padding inside a rounded hairline, and every box shares the same small radius. */
@@ -366,6 +374,7 @@ a[data-cmd] { text-decoration: none }
   .term, .term.agent { --fs: 9pt; padding-bottom: 0 }
   .term.plated { display: block; min-height: 0 }
   .plate, .cell, .note { box-shadow: none }
+  .plate-words > .accent-bold { display: none }
   .notes { display: block; padding: 0 }
   .plate-more .note { padding: 0; break-inside: auto }
   .plate-more h2 { position: static; padding: 0; margin: var(--cell-h) 0 calc(var(--cell-h) * .3); break-after: avoid }
@@ -377,7 +386,7 @@ a[data-cmd] { text-decoration: none }
   .note { padding: 0; margin-bottom: var(--cell-h); background: none }
   .plate, .plate-words, .plate-more { display: block; padding: 0; margin: 0 }
   .plate-title { position: static; padding: 0; margin-bottom: var(--cell-h); background: none; color: var(--accent) }
-  .pagebar, .art, .plate-stage, .room-layer, #band, .io, .toc, .reader-back { display: none !important }
+  .pagebar, .art, .plate-stage, .room-layer, #band, .io, .toc, .doors { display: none !important }
   .print-head { display: block; margin: 0 0 var(--cell-h); font-weight: 700 }
   .row { break-inside: avoid }
   .row:not(:empty) + .row:not(:empty) { break-before: avoid }

@@ -37,14 +37,16 @@ function panel(title: string, body: Row[]): Row[] {
 }
 
 /**
- * The résumé. One screen, in the order a recruiter reads: who, what they did, what they built, what
+ * The résumé, in the order a recruiter reads: who, what they did, what they built, what
  * proves it, then the tools. Everything on it comes from the owner's own CVs or the repository.
  */
 export function resumeRows(c: Content): Row[] {
   const r = c.resume;
   const rows: Row[] = [line("resume", "accent-bold"), blank()];
   const bullets = (did: string[], col: number) => { for (const d of did) rows.push({ runs: [{ col, text: "-", style: "muted" }, { col: col + 2, text: d }] }); };
+  rows.push(line(c.intro.title, "accent-bold"), blank());
   for (const l of r.role) rows.push(l ? line(l) : blank());
+  rows.push(blank(), ...r.aside.map((l) => line(l, "muted")));
 
   rows.push(blank(), line("experience", "accent"));
   for (const job of r.experience) {

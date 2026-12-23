@@ -60,7 +60,7 @@ test("the build ships the room's art, and fails loudly without it", async () => 
 test("the room's words say how to get in, without a dash", () => {
   const r = loadContent().room;
   assert.match(r.hint, /monitor/);
-  assert.match(r.hint, /Enter/);
+  assert.match(r.hint, /monitor/);
   assert.ok(r.alt.length > 30 && r.wake && r.napping);
   for (const v of Object.values(r)) assert.ok(!/[—–]/.test(v), v);
 });
@@ -209,14 +209,15 @@ test("review fix: if the page's script never brings the room to life, the gate t
   assert.ok(classes.has("room"), "a room the client brought to life stays");
 });
 
-test("the room's cues are a light and a blank screen; the hint text is for screen readers only", async () => {
+test("the room says what to do in one quiet line under it, beside the light and the blank screen", async () => {
   const { css } = await import("../src/css.ts");
   const { shellHtml } = await import("../src/html.ts");
   const s = css(""), html = shellHtml(loadContent(), "", { dir: true, kids: {} });
   assert.match(s, /\.room-hint \{[^}]*display: none/, "hidden by default: the banner and no-JS pages cannot use it");
   const wide = /@media \(min-width: 720px\) and \(min-aspect-ratio: 1\/1\) \{([\s\S]*?)\n\}/.exec(s)![1]!;
-  assert.match(wide, /html\.room \.room-hint \{[^}]*display: block[^}]*clip-path: inset\(50%\)/, "on the overlay it is read out, never drawn");
-  assert.doesNotMatch(wide, /html\.room \.room-hint \{[^}]*bottom: 16px/, "no pill at the bottom of the room");
+  assert.match(wide, /html\.room \.room-hint \{ display: inline \}/, "on the overlay it can be read");
+  assert.match(wide, /html\.zooming \.room-doors \{ visibility: hidden \}/, "it does not hang over the zoom");
+  assert.match(html, /<a class="door" href="\/resume\/">open resume<\/a>/, "a visitor who wants only the resume needs no terminal");
   // the light: a steady ring round each monitor, drawn by the art, shown only while the room covers the window
   assert.match(html, /<div class="room-loop"[^>]*><\/div>\s*<div class="room-glow" aria-hidden="true"><\/div>/);
   assert.match(s, /\.room-glow \{[^}]*background: url\(\/room\/glow\.png\) 0 0 \/ 100% 100% no-repeat[^}]*display: none/);

@@ -4,12 +4,12 @@
   "version": "v0x7A69",
   "intro": {
     "line": "breaks systems, trains models, learns k8s. my sleep refuses to fine-tune.",
-    "title": "pentester → ai engineer"
+    "title": "security-first ai engineer"
   },
   "site": "https://portfolio.lazie.workers.dev",
   "share": {
-    "cardAlt": "LAZIE, pentester to ai engineer: a pixel-art room with the lights off, lit by two monitors, a cat asleep on the server rack beside them",
-    "resume": "Resume of a pentester training as an AI engineer: jobs, a whitebox pentest, security tools and LLM agent projects, honors, certs and education.",
+    "cardAlt": "LAZIE, security-first ai engineer: a pixel-art room with the lights off, lit by two monitors, a cat asleep on the server rack beside them",
+    "resume": "Resume of a security-first AI engineer: jobs, a whitebox pentest, security tools and LLM agent projects, honors, certs and education.",
     "napping": "A pretend agent CLI with real projects behind it: the LLM agents and local-model tools LAZIE builds, and how each one works.",
     "privacy": "What this site records about its visitors, in a few lines.",
     "contact": "How to reach LAZIE: email, GitHub, LinkedIn and Telegram.",
@@ -51,7 +51,7 @@
   "screens": [
     {
       "cmd": "resume",
-      "blurb": "the CV. one screen, no scrolling games."
+      "blurb": "the CV. start here if you are hiring."
     },
     {
       "cmd": "napping",
@@ -73,14 +73,17 @@
   ],
   "resume": {
     "role": [
-      "pentester by trade, ai engineer in training.",
+      "information assurance student at fpt university hcmc.",
+      "coursework done, graduating 2027-02.",
+      "",
       "i used to only break models. now i train them too:",
       "ml to llm, text to vision, fine-tunes on one 12 gb gpu.",
-      "linux daily, aws known, k8s in progress",
-      "(so far i've containerised everything except my sleep schedule).",
-      "",
-      "why do pentesters make good ai engineers?",
-      "we're used to things that don't do what they're told."
+      "linux daily, aws known, k8s in progress."
+    ],
+    "aside": [
+      "why do security people make good ai engineers?",
+      "we're used to things that don't do what they're told.",
+      "so far i've containerised everything except my sleep schedule."
     ],
     "experience": [
       {
@@ -474,7 +477,7 @@
     }
   ],
   "room": {
-    "hint": "click the monitor to wake the shell · or press Enter",
+    "hint": "click a monitor to explore",
     "alt": "A small dark room at night, seen from a corner. A grey cat sleeps on a server rack beside a window onto a moonlit pine forest; at the desk, two monitors glow over a keyboard, a rubber duck and a mug.",
     "wake": "wake the shell",
     "napping": "open napping"

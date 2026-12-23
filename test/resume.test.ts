@@ -109,7 +109,7 @@ test("the résumé is the same plate, and every section after the opening is a b
 });
 
 test("the way back has a strip of its own, so the page scrolls under it and never through its words", () => {
-  for (const cmd of ["resume", "privacy", "contact"] as const) assert.match(screenHtml(c, "", cmd), /<nav class="pagebar"><a class="pager" href="\/">[^<]+<\/a><\/nav>/);
+  for (const cmd of ["resume", "privacy", "contact"] as const) assert.match(screenHtml(c, "", cmd), /<nav class="pagebar"><a class="pager" href="\/">← home<\/a>/);
   const s = css("");
   assert.match(s, /\.pagebar \{[^}]*position: fixed; inset: auto 0 0;[^}]*background: var\(--bg\)/, "edge to edge, and not see-through");
   assert.match(s, /html:has\(\.pagebar\) \{ scroll-padding-bottom:/, "a link reached with Tab stops above it");

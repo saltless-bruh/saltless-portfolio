@@ -11,7 +11,7 @@ import { shellRows } from "./shell.ts";
 import { COLS_NARROW } from "./grid.ts";
 import { motdRows } from "./motd.ts";
 import { promptRows } from "./shell.ts";
-import { readerHtml, writeupsHtml, shellHtml, screenHtml, nappingHtml, notFoundHtml, ROOM_GATE, THEME_GATE } from "./html.ts";
+import { HOME, readerHtml, writeupsHtml, shellHtml, screenHtml, nappingHtml, notFoundHtml, ROOM_GATE, THEME_GATE } from "./html.ts";
 import { BOOT_GATE } from "./boot.ts";
 import { headersFile, robotsTxt, sitemapXml } from "./site.ts";
 import { resumeRows, privacyRows, contactRows, nappingCfg } from "./screens.ts";
@@ -108,7 +108,7 @@ export async function build(content?: Content, where: { out?: URL; art?: URL } =
   const rendered = ops.docs.map((d) => ({ d, html: renderDoc(d.src, { dir: d.dir, links, assets, px }) }));
   const covered = fontCoverage(ttf);
   const opsGlyphs = [...new Set(ops.docs.flatMap((d) => [...d.src]))].filter((ch) => covered.has(ch.codePointAt(0)!) && !FORBIDDEN_GLYPHS.includes(ch)).join("");
-  const glyphs = [...new Set(ASCII + charsUsed(all) + c.hint + c.notFound + c.sudo.join("") + Object.values(c.napping.deflect).join("") + c.napping.verbs.join("") + nappingClientText(c) + c.room.hint)].sort().join("");
+  const glyphs = [...new Set(ASCII + charsUsed(all) + c.hint + c.notFound + c.sudo.join("") + Object.values(c.napping.deflect).join("") + c.napping.verbs.join("") + nappingClientText(c) + c.room.hint + HOME)].sort().join("");
   for (const bad of FORBIDDEN_GLYPHS) {
     if (glyphs.includes(bad)) throw new Error(`the page uses ${bad}, which JetBrains Mono does not carry`);
   }

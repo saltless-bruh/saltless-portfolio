@@ -53,7 +53,7 @@ function roomHtml(c: Content): string {
       ${mon("main", c.room.wake)}
       ${mon("side", c.room.napping)}
     </div>
-    <p class="room-hint">${esc(c.room.hint)}</p>
+    <p class="room-doors"><span class="room-hint">${esc(c.room.hint)}</span> <a class="door" href="/resume/">open resume</a></p>
   </div>
 `;
 }
@@ -143,6 +143,11 @@ ${renderRowsHtml(exchangeRows(cfg, cfg.boot, "boot"))}
   return doc(c, font, `napping \u00b7 ${c.handle}`, { text: c.share.napping, path: "/napping/" }, body, config(c, "napping"));
 }
 
+/** The way home, said the same on every page: a phone has no q key, and not every visitor knows man. */
+export const HOME = "← home";
+const pagebar = (says: string, up?: { href: string; text: string }): string =>
+  `    <nav class="pagebar"><a class="pager" href="/">${HOME}</a>${up ? ` <a class="pager" href="${up.href}">${esc(up.text)}</a>` : ""} <span class="muted">${says ? `${esc(says)} ` : ""}<span class="keys">(press q to quit)</span></span></nav>`;
+
 /** A focused screen: content, then the window bar, then the way back out. */
 export type StaticScreen = "resume" | "privacy" | "contact";
 const COMPOSE: Record<StaticScreen, (c: Content) => Row[]> = {
@@ -173,7 +178,7 @@ function plateWords(rows: Row[]): string {
   let para: Row["runs"] = [], cells: string[] = [], heading = "", notes: string[] = [];
   const flush = () => {
     if (para.length) {
-      const p = `<p${para[0]!.style === "muted" ? ` class="muted"` : ""}>${esc(para.map((r) => r.text).join(" "))}</p>`;
+      const p = `<p${para[0]!.style && para[0]!.style !== "text" ? ` class="${para[0]!.style}"` : ""}>${esc(para.map((r) => r.text).join(" "))}</p>`;
       if (heading) notes.push(`<section class="note">\n<h2 class="accent">${esc(heading)}</h2>\n${p}\n</section>`);
       else out.push(p);
       heading = "";
@@ -221,24 +226,29 @@ ${entries.filter((e) => e.length).map((e) => `<div class="entry${heading === "se
 }
 
 /** A page of a few lines, framed so it does not float in an empty window: the words, and the picture on its stage. */
-const plate = (cmd: StaticScreen, rows: Row[], more = ""): string =>
+const plate = (cmd: StaticScreen, words: string, more = ""): string =>
   `    <section class="plate">
-<h1 class="plate-title">${esc(rows[0]!.runs[0]!.text)}</h1>
+<h1 class="plate-title">${cmd}</h1>
 <div class="plate-words">
-${plateWords(rows.slice(2))}
+${words}
 </div>
 <div class="plate-stage">${art(SCREEN_ART[cmd]).trim()}</div>${more && `\n<div class="plate-more notes">\n${more}\n</div>`}
     </section>`;
 
+/** What a recruiter does next. The printer's own dialog saves the PDF, from the paper layout, so no second file can go stale. */
+const doors = (c: Content): string => `<p class="doors"><button type="button" class="door" data-mail-user="${esc(c.contact.email.user)}" data-mail-domain="${esc(c.contact.email.domain)}">email me</button> <button type="button" class="door" data-print>save as pdf</button></p>`;
+
 export function screenHtml(c: Content, font: string, cmd: StaticScreen): string {
   const rows: Row[] = COMPOSE[cmd](c);
   // These pages are the ones a CV links to, so a visitor may never have seen the shell's `help`.
-  // The way back is man's own status line: what `man resume` would print, and a link home when
-  // tapped, because a phone has no q key.
+  // The way back is a link home beside man's own status line, what `man resume` would print.
   const end = cmd === "resume" ? rows.findIndex((r) => r.runs[0]?.style === "accent") : rows.length;
+  const joke = rows.findIndex((r) => r.runs[0]?.text === c.resume.aside[0]);
   const body = `  <main class="term plated" id="term">
-${cmd === "resume" ? `${printHead(c)}\n${plate(cmd, rows.slice(0, end), resumeBoxes(rows.slice(end)))}` : plate(cmd, rows)}
-    <nav class="pagebar"><a class="pager" href="/">${esc(`Manual page ${cmd}(1) (press q to quit)`)}</a></nav>
+${cmd === "resume"
+    ? `${printHead(c)}\n${plate(cmd, [plateWords(rows.slice(2, joke)), doors(c), plateWords(rows.slice(joke, end))].join("\n"), resumeBoxes(rows.slice(end)))}`
+    : plate(cmd, plateWords(rows.slice(2)))}
+${pagebar(`Manual page ${cmd}(1)`)}
   </main>`;
   return doc(c, font, `${cmd} \u00b7 ${c.handle}`, { text: c.share[cmd], path: `/${cmd}/` }, body, config(c, cmd));
 }
@@ -255,9 +265,8 @@ export function readerHtml(c: Content, font: string, title: string, bodyHtml: st
     <article class="md">
 ${text}
     </article>
-    <div class="row"></div>
-    <div class="row reader-back"><span class="muted" style="--c:0">q / Esc · back to the shell</span></div>
     </div>${rail ? `\n    <aside class="reader-rail md">${rail}</aside>` : ""}
+${pagebar("", about.href.startsWith("/ops/writeups/") ? { href: "/ops/writeups/", text: "all writeups" } : undefined)}
   </main>`;
   return doc(c, font, `${title} \u00b7 ${c.handle}`, { text: about.text || `${title}: a file from ${c.handle}'s ops folder.`, path: `${about.href}/` }, body, config(c, "reader"));
 }
@@ -294,7 +303,7 @@ ${groups.map(([event, ds]) => {
     const id = event.replace(/[^a-z0-9]+/gi, "-");
     return `<section aria-labelledby="${esc(id)}">\n<h2 id="${esc(id)}">${esc(event)}</h2>\n<ul>\n${ds.map(entry).join("\n")}\n</ul>\n</section>`;
   }).join("\n")}
-    <p class="reader-back"><a href="/">q / Esc · back to the shell</a></p>
+${pagebar("")}
   </main>`;
   return doc(c, font, `writeups \u00b7 ${c.handle}`, { text: c.share.writeups, path: "/ops/writeups/" }, body, config(c, "reader"));
 }
@@ -309,7 +318,7 @@ export function notFoundHtml(c: Content, font: string): string {
 ${renderRowsHtml([
     { runs: [{ col: 0, text: "zsh: no such file or directory", style: "error" }] },
     { runs: [] },
-    { runs: [{ col: 0, text: "q / Esc · back to the shell", style: "muted" }] },
+    { runs: [{ col: 0, text: "q / Esc · back to the shell", style: "muted", href: "/" }] },
   ])}
 ${art("box")}
   </main>`;

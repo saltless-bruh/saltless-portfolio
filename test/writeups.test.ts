@@ -52,7 +52,7 @@ test("events run from the newest to the oldest", () => {
 });
 
 test("the list has a way back that needs no keyboard, and is in the sitemap", () => {
-  assert.match(list, /<a href="\/">[^<]*back to the shell<\/a>/);
+  assert.match(list, /<a class="pager" href="\/">← home<\/a>/);
   assert.ok(read("sitemap.xml").includes(`<loc>${c.site}/ops/writeups/</loc>`));
 });
 

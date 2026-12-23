@@ -14,7 +14,7 @@ export function bootRoom(opts: { onEnter: () => void }): { zoomOut: () => void }
   const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const narrow = matchMedia(NARROW);
   const up = () => root.classList.contains("room");
-  // While the room covers the window, the shell under it is inert: Tab stops at the two monitors
+  // While the room covers the window, the shell under it is inert: Tab stops at the two monitors and the resume
   // instead of walking into links nobody can see.
   // The prompt's input sits after #term in the page, so it is named too.
   const shell = document.querySelectorAll<HTMLElement>("#term, #io");
@@ -80,7 +80,7 @@ export function bootRoom(opts: { onEnter: () => void }): { zoomOut: () => void }
   // monitors, and nothing types into the shell hidden underneath.
   document.addEventListener("keydown", (e) => {
     if (!up() || roomKey(e) !== "enter") return;
-    if (e.target instanceof HTMLButtonElement && e.target.closest("#room")) return;   // the button's own click
+    if (e.target instanceof Element && e.target.closest("#room :is(button, a)")) return;   // its own click
     e.preventDefault();
     e.stopImmediatePropagation();
     enter("main");
