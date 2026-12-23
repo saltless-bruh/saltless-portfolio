@@ -46,7 +46,7 @@ A push to `master` runs the tests, the type check and the build. It deploys only
 | Path | What |
 |---|---|
 | `content.json` | the words on the site, checked at build |
-| `ops/` | security reports, tools and certs, as Markdown; each file becomes a page |
+| `ops/` | security reports, writeups, labs, tools and certs, as Markdown; each file becomes a page |
 | `talks/` | what `napping` says about each project |
 | `src/`, `src/client/` | the generator, and the code that runs in the browser |
 | `art/` | the room and the cat, with the scripts that draw them |

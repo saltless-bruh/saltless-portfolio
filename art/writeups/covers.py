@@ -259,4 +259,5 @@ def mirror():   # through the looking-glass, over the fireplace; the cat is not 
     cat = Image.open("../room-iso/cat-sheet-iso.png").convert("RGBA").crop((0, 0, 20, 20)); l, _ = a.layer(); l.alpha_composite(cat, (32, 70))
     a.save("nsucrypto-looking-glass")
 
-for f in (dumpwn, revenant, calculator, ghost, leaky, forever, loveable, sixseven, rsa, hidden, safe, tweedle, mirror): f()
+if __name__ == "__main__":
+    for f in (dumpwn, revenant, calculator, ghost, leaky, forever, loveable, sixseven, rsa, hidden, safe, tweedle, mirror): f()

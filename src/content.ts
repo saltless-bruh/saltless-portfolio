@@ -63,7 +63,7 @@ export type Content = {
   /** The site's public address, with no trailing slash: previews and canonical links must be absolute. */
   site: string;
   /** What a search result or a shared link says about each page (`/` says `intro.line`), and the card's alt text. */
-  share: Record<"cardAlt" | "resume" | "napping" | "privacy" | "contact" | "writeups" | "notFound", string>;
+  share: Record<"cardAlt" | "resume" | "napping" | "privacy" | "contact" | "writeups" | "labs" | "notFound", string>;
   handle: string;
   login: string;
   version: string;
@@ -330,7 +330,7 @@ export function validateContent(raw: unknown): Content {
   const site = str(c.site, "site");
   if (!/^https:\/\/[^/\s]+$/.test(site)) throw new Error("content.json: site must be an https address with no path or trailing slash");
   const sh = obj(c.share, "share");
-  const share = Object.fromEntries((["cardAlt", "resume", "napping", "privacy", "contact", "writeups", "notFound"] as const)
+  const share = Object.fromEntries((["cardAlt", "resume", "napping", "privacy", "contact", "writeups", "labs", "notFound"] as const)
     .map((k) => [k, str(sh[k], `share.${k}`)])) as Content["share"];
   const out: Content = {
     site,

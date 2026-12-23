@@ -16,7 +16,7 @@ await build(undefined, { out });
 const page = (p: string): string => readFileSync(new URL(`${p}index.html`, out), "utf8");
 const meta = (html: string, key: string): string | undefined =>
   new RegExp(`<meta (?:name|property)="${key}" content="([^"]*)">`).exec(html)?.[1];
-const PAGES = ["", "resume/", "napping/", "privacy/", "contact/", "ops/writeups/", ...readOps(new URL("../ops/", import.meta.url)).docs.map((d) => `${d.href.slice(1)}/`)];
+const PAGES = ["", "resume/", "napping/", "privacy/", "contact/", "ops/writeups/", "ops/labs/", ...readOps(new URL("../ops/", import.meta.url)).docs.map((d) => `${d.href.slice(1)}/`)];
 
 test("every page has a description of its own, short enough to be shown whole", () => {
   const seen = new Map<string, string>();

@@ -14,6 +14,7 @@
     "privacy": "What this site records about its visitors, in a few lines.",
     "contact": "How to reach LAZIE: email, GitHub, LinkedIn and Telegram.",
     "writeups": "CTF and cryptography olympiad problems by LAZIE, each one explained step by step.",
+    "labs": "Web security training labs solved by LAZIE: what was wrong, how it broke, and how to fix it.",
     "notFound": "No page lives at this address."
   },
   "prompt": {

@@ -11,7 +11,7 @@ import { shellRows } from "./shell.ts";
 import { COLS_NARROW } from "./grid.ts";
 import { motdRows } from "./motd.ts";
 import { promptRows } from "./shell.ts";
-import { HOME, readerHtml, writeupsHtml, shellHtml, screenHtml, nappingHtml, notFoundHtml, ROOM_GATE, THEME_GATE } from "./html.ts";
+import { HOME, LISTS, listHtml, readerHtml, shellHtml, screenHtml, nappingHtml, notFoundHtml, ROOM_GATE, THEME_GATE } from "./html.ts";
 import { BOOT_GATE } from "./boot.ts";
 import { headersFile, robotsTxt, sitemapXml } from "./site.ts";
 import { resumeRows, privacyRows, contactRows, nappingCfg } from "./screens.ts";
@@ -137,9 +137,11 @@ export async function build(content?: Content, where: { out?: URL; art?: URL } =
     mkdirSync(dir, { recursive: true });
     writeFileSync(new URL("index.html", dir), readerHtml(c, readerFont, d.title, body, ["ops", ...d.path].join("/"), { text: d.about, href: d.href }));
   }
-  mkdirSync(new URL("ops/writeups/", OUT), { recursive: true });
-  writeFileSync(new URL("ops/writeups/index.html", OUT), writeupsHtml(c, readerFont, ops.docs.filter((d) => d.dir[0] === "writeups"), px));
-  const paths = ["/", ...["resume", "napping", "privacy", "contact", "ops/writeups"].map((p) => `/${p}/`), ...ops.docs.map((d) => `${d.href}/`)];
+  for (const list of LISTS) {
+    mkdirSync(new URL(`ops/${list}/`, OUT), { recursive: true });
+    writeFileSync(new URL(`ops/${list}/index.html`, OUT), listHtml(c, readerFont, list, ops.docs.filter((d) => d.dir[0] === list), px));
+  }
+  const paths = ["/", ...["resume", "napping", "privacy", "contact", ...LISTS.map((l) => `ops/${l}`)].map((p) => `/${p}/`), ...ops.docs.map((d) => `${d.href}/`)];
   writeFileSync(new URL("sitemap.xml", OUT), sitemapXml(c.site, paths));
   writeFileSync(new URL("robots.txt", OUT), robotsTxt(c.site));
   writeFileSync(new URL("_headers", OUT), headersFile([THEME_GATE, ROOM_GATE, BOOT_GATE]));

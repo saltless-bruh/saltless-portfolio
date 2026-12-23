@@ -253,12 +253,17 @@ ${pagebar(`Manual page ${cmd}(1)`)}
   return doc(c, font, `${cmd} \u00b7 ${c.handle}`, { text: c.share[cmd], path: `/${cmd}/` }, body, config(c, cmd));
 }
 
+/** The folders under `ops/` with a page that lists everything in them. */
+export const LISTS = ["writeups", "labs"] as const;
+export type OpsList = (typeof LISTS)[number];
+
 /**
  * A document from `ops/`, rendered: the page `cat file.md` opens. A focused screen, so `q` or Esc
  * goes back to the shell, and its own address, so a writeup can be linked straight from a CV.
  */
 export function readerHtml(c: Content, font: string, title: string, bodyHtml: string, path: string, about: { text: string; href: string }): string {
   const { body: text, rail } = layoutDoc(bodyHtml, about.href);
+  const list = LISTS.find((l) => about.href.startsWith(`/ops/${l}/`));
   const body = `  <main class="term reader" id="term">
     <div class="reader-text">
     <div class="row"><span class="muted" style="--c:0">${esc(`cat ${path}`)}</span></div>
@@ -266,7 +271,7 @@ export function readerHtml(c: Content, font: string, title: string, bodyHtml: st
 ${text}
     </article>
     </div>${rail ? `\n    <aside class="reader-rail md">${rail}</aside>` : ""}
-${pagebar("", about.href.startsWith("/ops/writeups/") ? { href: "/ops/writeups/", text: "all writeups" } : undefined)}
+${pagebar("", list ? { href: `/ops/${list}/`, text: `all ${list}` } : undefined)}
   </main>`;
   return doc(c, font, `${title} \u00b7 ${c.handle}`, { text: about.text || `${title}: a file from ${c.handle}'s ops folder.`, path: `${about.href}/` }, body, config(c, "reader"));
 }
@@ -275,15 +280,16 @@ ${pagebar("", about.href.startsWith("/ops/writeups/") ? { href: "/ops/writeups/"
 const wholeSentences = (about: string): string => about.replace(/^(.*[.!?])(\s.*)?…$/, "$1");
 
 /**
- * Every writeup on one page, so one link can stand for all of them: what `ls ops/writeups` prints, with
- * each file's art and first words. Grouped by event, newest first; an event's heading is an address the
- * resume links to. A writeup's tag line is `writeup` · category · date · event, then anything else.
+ * Every writeup (or lab) on one page, so one link can stand for all of them: what `ls ops/writeups`
+ * prints, with each file's art and first words. Grouped by event, newest first; an event's heading is an
+ * address the resume links to. The tag line is `writeup` · category · date · event, then anything else.
  */
-export function writeupsHtml(c: Content, font: string, docs: OpsDoc[], px: Record<string, [number, number]>): string {
+export function listHtml(c: Content, font: string, list: OpsList, docs: OpsDoc[], px: Record<string, [number, number]>): string {
+  const other = LISTS.find((l) => l !== list)!;
   const events = new Map<string, OpsDoc[]>();
   for (const d of docs) {
     const [, category, date, event] = d.tags;
-    if (!category || !date || !event) throw new Error(`ops/${d.path.join("/")} needs a tag line: \`writeup\` · \`category\` · \`date\` · \`event\``);
+    if (!category || !date || !event) throw new Error(`ops/${d.path.join("/")} needs a tag line: \`${list.slice(0, -1)}\` · \`category\` · \`date\` · \`event\``);
     events.set(event, [...(events.get(event) ?? []), d]);
   }
   const newest = (ds: OpsDoc[]) => ds.map((d) => d.tags[2]!).sort().at(-1)!;
@@ -297,15 +303,15 @@ export function writeupsHtml(c: Content, font: string, docs: OpsDoc[], px: Recor
 <p>${esc(wholeSentences(d.about))}</p></div></li>`;
   };
   const body = `  <main class="term writeups md" id="term">
-    <div class="row"><span class="muted" style="--c:0">ls ops/writeups</span></div>
-    <h1>Writeups</h1>
+    <div class="row"><span class="muted" style="--c:0">ls ops/${list}</span></div>
+    <h1>${list[0]!.toUpperCase()}${list.slice(1)}</h1>
 ${groups.map(([event, ds]) => {
     const id = event.replace(/[^a-z0-9]+/gi, "-");
     return `<section aria-labelledby="${esc(id)}">\n<h2 id="${esc(id)}">${esc(event)}</h2>\n<ul>\n${ds.map(entry).join("\n")}\n</ul>\n</section>`;
   }).join("\n")}
-${pagebar("")}
+${pagebar("", { href: `/ops/${other}/`, text: other })}
   </main>`;
-  return doc(c, font, `writeups \u00b7 ${c.handle}`, { text: c.share.writeups, path: "/ops/writeups/" }, body, config(c, "reader"));
+  return doc(c, font, `${list} \u00b7 ${c.handle}`, { text: c.share[list], path: `/ops/${list}/` }, body, config(c, "reader"));
 }
 
 /**

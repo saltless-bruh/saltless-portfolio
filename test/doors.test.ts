@@ -16,7 +16,7 @@ const read = (p: string): string => readFileSync(new URL(p, out), "utf8");
 
 test("every page has a way back that can be tapped, because a phone has no q key", () => {
   const docs = readOps(new URL("../ops/", import.meta.url)).docs;
-  for (const p of ["resume", "privacy", "contact", "ops/writeups", ...docs.map((d) => d.href.slice(1))]) {
+  for (const p of ["resume", "privacy", "contact", "ops/writeups", "ops/labs", ...docs.map((d) => d.href.slice(1))]) {
     assert.match(read(`${p}/index.html`), /<a class="pager" href="\/">← home<\/a>/, p);
   }
   assert.match(read("404.html"), /<a href="\/"[^>]*>[^<]*back to the shell<\/a>/);
