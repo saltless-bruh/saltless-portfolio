@@ -1,3 +1,4 @@
+import { layoutDoc } from "./reader.ts";
 import type { Content } from "./content.ts";
 import { css } from "./css.ts";
 import { renderRowsHtml } from "./rows.ts";
@@ -246,13 +247,16 @@ ${cmd === "resume" ? `${printHead(c)}\n${plate(cmd, rows.slice(0, end), resumeBo
  * goes back to the shell, and its own address, so a writeup can be linked straight from a CV.
  */
 export function readerHtml(c: Content, font: string, title: string, bodyHtml: string, path: string, about: { text: string; href: string }): string {
+  const { body: text, rail } = layoutDoc(bodyHtml, about.href);
   const body = `  <main class="term reader" id="term">
+    <div class="reader-text">
     <div class="row"><span class="muted" style="--c:0">${esc(`cat ${path}`)}</span></div>
     <article class="md">
-${bodyHtml}
+${text}
     </article>
     <div class="row"></div>
-    <div class="row"><span class="muted" style="--c:0">q / Esc · back to the shell</span></div>
+    <div class="row reader-back"><span class="muted" style="--c:0">q / Esc · back to the shell</span></div>
+    </div>${rail ? `\n    <aside class="reader-rail md">${rail}</aside>` : ""}
   </main>`;
   return doc(c, font, `${title} \u00b7 ${c.handle}`, { text: about.text || `${title}: a file from ${c.handle}'s ops folder.`, path: `${about.href}/` }, body, config(c, "reader"));
 }

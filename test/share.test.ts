@@ -23,7 +23,8 @@ test("every page has a description of its own, short enough to be shown whole", 
   for (const p of PAGES) {
     const d = meta(page(p), "description");
     assert.ok(d, `/${p} has none`);
-    assert.ok(d.length <= 200, `/${p} is ${d.length} long`);
+    // Counted as a reader sees it: a quote is one character, not the six of its escape.
+    assert.ok(d.replace(/&[a-z#0-9]+;/g, "x").length <= 200, `/${p} is ${d.length} long`);
     assert.ok(!seen.has(d), `/${p} repeats /${seen.get(d)}`);
     seen.set(d, p);
   }
@@ -77,4 +78,10 @@ test("the site's address is https with no trailing slash, or the build stops", (
 
 test("the privacy page describes only today: telemetry and command logging were both dropped", () => {
   assert.doesNotMatch(page("privacy/").replace(/<(style|script)[\s\S]*?<\/\1>/g, ""), /telemetry|one machine|command logging|will be recorded/i);
+});
+
+test("a description keeps a formula in code whole, and a paragraph may open with code", () => {
+  const root = mkdtempSync(join(tmpdir(), "ops-"));
+  writeFileSync(join(root, "a.md"), "# A\n\n`writeup` · `crypto` · `2026-10`\n\n`F` is **secret**: `a*x + b*y`.\n");
+  assert.equal(readOps(pathToFileURL(`${root}/`)).docs[0]!.about, "F is secret: a*x + b*y.");
 });

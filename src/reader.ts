@@ -18,6 +18,8 @@ export type RenderCtx = {
   links: Record<string, string>;
   /** An image's path under `ops/` (`writeups/img/shot.png`) → its address. */
   assets?: Record<string, string>;
+  /** Pixel art's address → its size in art pixels: shown enlarged by a whole number, never smoothed. */
+  px?: Record<string, [w: number, h: number]>;
 };
 
 /**
@@ -81,10 +83,38 @@ function obsidian(src: string, ctx: RenderCtx): string {
   return linked;
 }
 
+/** Fewer sections than this and a list of them says nothing the page does not. */
+const CONTENTS_MIN = 3;
+
+/**
+ * Splits a rendered document into its text and its side column. The column holds the cover, which is
+ * the pixel art named after the document (`dumpwn.md` and `dumpwn.px.png`), and links to the sections.
+ */
+export function layoutDoc(html: string, href: string): { body: string; rail: string } {
+  let cover = "";
+  const body = html.replace(/<p>(<img class="px"[^>]*>)<\/p>\n?/g, (all, img: string) => {
+    if (cover || !img.includes(` src="${esc(href)}.px.png"`)) return all;
+    cover = img.replace(' loading="lazy"', "");
+    return "";
+  });
+  const heads = [...body.matchAll(/<h2 id="([^"]+)">(.*?)<\/h2>/g)];
+  const toc = heads.length < CONTENTS_MIN ? "" : `<nav class="toc" aria-labelledby="toc-title"><p id="toc-title">on this page</p><ol>${
+    heads.map(([, id, text]) => `<li><a href="#${id}">${text!.replace(/<[^>]*>/g, "")}</a></li>`).join("")}</ol></nav>`;
+  return { body, rail: cover + toc };
+}
+
 function renderMd(linked: string, ctx: RenderCtx): string {
+  const ids = new Map<string, number>();
   const md = new Marked({
     gfm: true,
     renderer: {
+      heading({ tokens, depth, text }) {
+        const inner = this.parser.parseInline(tokens);
+        const base = text.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "-").replace(/^-|-$/g, "") || "section";
+        const n = (ids.get(base) ?? 0) + 1;
+        ids.set(base, n);
+        return `<h${depth} id="${n > 1 ? `${base}-${n}` : base}">${inner}</h${depth}>\n`;
+      },
       code({ text, lang }) {
         const label = (lang ?? "").split(/\s+/)[0] || "text";
         return `<figure class="md-code"><figcaption>${esc(label)}</figcaption><pre><code>${esc(text)}</code></pre></figure>\n`;
@@ -109,7 +139,9 @@ function renderMd(linked: string, ctx: RenderCtx): string {
       image({ href, title, text }) {
         const raw = /^([a-z]+:|\/)/i.test(href) ? href : `/ops/${[...ctx.dir, href].join("/")}`;
         const src = /^[a-z]+:/i.test(raw) ? raw : encodeURI(decodeURI(raw));
-        return `<img src="${esc(src)}" alt="${esc(text)}"${title ? ` title="${esc(title)}"` : ""} loading="lazy">`;
+        const px = ctx.px?.[raw];
+        const art = px ? `class="px" style="--px:${px[0]}" width="${px[0]}" height="${px[1]}" ` : "";
+        return `<img ${art}src="${esc(src)}" alt="${esc(text)}"${title ? ` title="${esc(title)}"` : ""} loading="lazy">`;
       },
     },
   });

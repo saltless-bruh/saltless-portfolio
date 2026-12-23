@@ -7,7 +7,12 @@ import type { Node } from "./client/fs.ts";
  * else is ignored. Adding a writeup is adding a file here, and nothing else.
  */
 export type OpsDoc = { path: string[]; dir: string[]; href: string; title: string; about: string; src: string };
-export type OpsAsset = { path: string[]; file: URL };
+export type OpsAsset = { path: string[]; file: URL; px?: [w: number, h: number] };
+
+/** Pixel art, named `*.px.png`: one image pixel per art pixel, which the reader enlarges by a whole number. */
+const PIXEL_ART = /\.px\.png$/i;
+/** Width and height sit at fixed places in a PNG's first chunk. */
+const pngSize = (file: URL): [number, number] => { const b = readFileSync(file); return [b.readUInt32BE(16), b.readUInt32BE(20)]; };
 
 const ASSET = /\.(png|jpe?g|gif|webp|svg)$/i;
 
@@ -23,13 +28,13 @@ const ABOUT_MAX = 200;
  * tag lines, tables, lists, quotes and images are not prose; a file with none gets "".
  */
 function firstParagraph(prose: string): string {
-  const para = prose.split(/\n\s*\n/).map((p) => p.trim()).find((p) => p && !/^(#|\||`|>|!\[|[-*+]\s|\d+\.\s|\[[^\]]*\]\([^)]*\)$)/.test(p));
+  const para = prose.split(/\n\s*\n/).map((p) => p.trim()).find((p) => p && !/^(#|\||```|(`[^`]*`[\s·]*)+$|>|!\[|[-*+]\s|\d+\.\s|\[[^\]]*\]\([^)]*\)$)/.test(p));
   if (!para) return "";
   const text = para
     .replace(/!\[\[[^\]]*\]\]|!\[[^\]]*\]\([^)]*\)/g, "")
     .replace(/\[\[(?:[^\]|]*\|)?([^\]]*)\]\]/g, "$1")
     .replace(/\[([^\]]*)\]\([^)]*\)/g, "$1")
-    .replace(/[*`]/g, "").replace(/\s+/g, " ").trim();
+    .replace(/`([^`]*)`|\*/g, "$1").replace(/\s+/g, " ").trim();
   if (text.length <= ABOUT_MAX) return text;
   return `${text.slice(0, ABOUT_MAX - 1).replace(/\s+\S*$/, "")}…`;
 }
@@ -62,7 +67,7 @@ export function readOps(root: URL): { tree: Node; docs: OpsDoc[]; assets: OpsAss
         docs.push({ path: [...at, name], dir: at, href, title, about: firstParagraph(prose), src });
         kids[name] = { dir: false, href };
       } else if (ASSET.test(name)) {
-        assets.push({ path: [...at, name], file: url });
+        assets.push({ path: [...at, name], file: url, ...(PIXEL_ART.test(name) ? { px: pngSize(url) } : {}) });
       }
     }
     return { dir: true, kids };

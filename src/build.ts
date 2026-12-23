@@ -104,7 +104,8 @@ export async function build(content?: Content, where: { out?: URL; art?: URL } =
   // Keyed by path under ops/, so two notes of one name in different folders stay distinct.
   const links = Object.fromEntries(ops.docs.map((d) => [d.path.join("/").replace(/\.md$/i, ""), d.href]));
   const assets = Object.fromEntries(ops.assets.map((a) => [a.path.join("/"), `/ops/${a.path.join("/")}`]));
-  const rendered = ops.docs.map((d) => ({ d, html: renderDoc(d.src, { dir: d.dir, links, assets }) }));
+  const px = Object.fromEntries(ops.assets.flatMap((a) => (a.px ? [[`/ops/${a.path.join("/")}`, a.px]] : [])));
+  const rendered = ops.docs.map((d) => ({ d, html: renderDoc(d.src, { dir: d.dir, links, assets, px }) }));
   const covered = fontCoverage(ttf);
   const opsGlyphs = [...new Set(ops.docs.flatMap((d) => [...d.src]))].filter((ch) => covered.has(ch.codePointAt(0)!) && !FORBIDDEN_GLYPHS.includes(ch)).join("");
   const glyphs = [...new Set(ASCII + charsUsed(all) + c.hint + c.notFound + c.sudo.join("") + Object.values(c.napping.deflect).join("") + c.napping.verbs.join("") + nappingClientText(c) + c.room.hint)].sort().join("");

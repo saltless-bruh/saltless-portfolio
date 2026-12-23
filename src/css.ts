@@ -124,6 +124,30 @@ pre, code, kbd, samp { font-family: inherit; font-size: 1em }
 .md th, .md td { border: 1px solid var(--border); padding: 0 1ch; text-align: left }
 .md th { color: var(--accent) }
 .md img { max-width: 100%; border: 1px solid var(--border); image-rendering: auto }
+.md img.px { display: block; width: calc(var(--px) * 4px); height: auto; border: 0; image-rendering: pixelated }
+@media (max-width: 720px) { .md img.px { width: calc(var(--px) * 2px) } }
+/* A wide window: the text keeps its readable width, and the side column holds the cover and the
+   sections. It stays in view while the text scrolls. The art grows by whole numbers only. A narrow
+   window has one column: the cover first, then the text, and no list of sections. */
+.reader { --art: 2 }
+.reader-text { max-width: 80ch }
+.reader-rail > .px { width: calc(var(--px) * var(--art) * 1px); margin: 0 0 1.2em }
+.md :is(h1, h2, h3) { scroll-margin-top: 1em }
+.toc { display: none }
+@media (max-width: 1119px) { .reader:has(.reader-rail) { display: flex; flex-direction: column } .reader-rail { order: -1 } }
+@media (min-width: 721px) and (max-width: 1119px) { .reader { --art: 4 } }
+@media (min-width: 1120px) {
+  .reader { display: grid; justify-content: center; column-gap: 6ch; grid-template-columns: minmax(0, 80ch) }
+  .reader:has(.reader-rail) { grid-template-columns: minmax(0, 80ch) calc(160px * var(--art)) }
+  .reader-rail { position: sticky; top: 1em; align-self: start; max-height: calc(100vh - 2em); overflow-y: auto }
+  .toc { display: block }
+  .toc p { color: var(--muted); margin: 0 0 .3em }
+  .toc ol { list-style: none; margin: 0; padding: 0 }
+  .toc a { display: block; padding: .15em 0; color: var(--text); text-decoration: none }
+  .toc a:is(:hover, :focus-visible) { color: var(--accent); text-decoration: underline }
+}
+@media (min-width: 1280px) { .reader { --art: 3 } }
+@media (min-width: 1440px) { .reader { --art: 4 } }
 .md-code { border: 1px solid var(--border); margin-inline: 0 }
 .md-code figcaption { color: var(--muted); border-bottom: 1px solid var(--border); padding: 0 1ch }
 .md-code pre { margin: 0; padding: .5em 1ch; overflow-x: auto; white-space: pre }
@@ -337,7 +361,7 @@ a[data-cmd] { text-decoration: none }
   .note { padding: 0; margin-bottom: var(--cell-h); background: none }
   .plate, .plate-words, .plate-more { display: block; padding: 0; margin: 0 }
   .plate-title { position: static; padding: 0; margin-bottom: var(--cell-h); background: none; color: var(--accent) }
-  .pagebar, .art, .plate-stage, .room-layer, #band, .io, .reader > .row:last-child { display: none !important }
+  .pagebar, .art, .plate-stage, .room-layer, #band, .io, .toc, .reader-back { display: none !important }
   .print-head { display: block; margin: 0 0 var(--cell-h); font-weight: 700 }
   .row { break-inside: avoid }
   .row:not(:empty) + .row:not(:empty) { break-before: avoid }

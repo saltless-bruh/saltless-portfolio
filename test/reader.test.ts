@@ -7,7 +7,7 @@ import { pathToFileURL } from "node:url";
 import { createHash } from "node:crypto";
 import { execFileSync } from "node:child_process";
 import { readOps, homeTree } from "../src/ops.ts";
-import { renderDoc } from "../src/reader.ts";
+import { renderDoc, layoutDoc } from "../src/reader.ts";
 
 function fixture(): URL {
   const root = mkdtempSync(join(tmpdir(), "ops-"));
@@ -169,4 +169,31 @@ test("security: javascript: and data: links do not become links", () => {
 test("security: harmless formatting tags without attributes still work", () => {
   const html = renderDoc("press <kbd>Ctrl</kbd>+<kbd>C</kbd>, H<sub>2</sub>O<br>next", { dir: [], links: {} });
   assert.ok(html.includes("<kbd>Ctrl</kbd>") && html.includes("<sub>2</sub>") && html.includes("<br>"), html);
+});
+
+test("pixel art is drawn in whole pixels: its size is known, and nothing else gets the treatment", () => {
+  const root = mkdtempSync(join(tmpdir(), "ops-"));
+  const head = Buffer.alloc(24); head.writeUInt32BE(160, 16); head.writeUInt32BE(96, 20);
+  writeFileSync(join(root, "plane.px.png"), head);
+  writeFileSync(join(root, "shot.png"), "png");
+  const { assets } = readOps(pathToFileURL(`${root}/`));
+  const px = Object.fromEntries(assets.flatMap((a) => (a.px ? [[`/ops/${a.path.join("/")}`, a.px]] : [])));
+  assert.deepEqual(px, { "/ops/plane.px.png": [160, 96] });
+  const html = renderDoc("![a plane](plane.px.png)\n\n![shot](shot.png)", { dir: [], links: {}, px });
+  assert.match(html, /<img class="px" style="--px:160" width="160" height="96" src="\/ops\/plane.px.png" alt="a plane"/);
+  assert.match(html, /<img src="\/ops\/shot.png"/, "a screenshot keeps its own size");
+});
+
+test("a long document gets a side column: its cover art, then links to its sections", () => {
+  const md = "# T\n\n`tag`\n\n![a plane](plane.px.png)\n\nintro\n\n## Step 1: Go\n\n![inside](other.px.png)\n\n## The `end`\n\n## The end\n";
+  const html = renderDoc(md, { dir: [], links: {}, px: { "/ops/plane.px.png": [160, 96], "/ops/other.px.png": [80, 40] } });
+  const { body, rail } = layoutDoc(html, "/ops/plane");
+  assert.ok(!body.includes("plane.px.png"), "the cover is moved, not shown twice");
+  assert.ok(body.includes("other.px.png"), "art in the text stays in the text");
+  assert.match(rail, /<img class="px"[^>]*alt="a plane">/, "on screen at load, so not lazy");
+  assert.match(rail, /<a href="#step-1-go">Step 1: Go<\/a>/);
+  const ids = [...body.matchAll(/<h2 id="([^"]+)"/g)].map((m) => m[1]);
+  assert.deepEqual(ids, ["step-1-go", "the-end", "the-end-2"], "two headings of one name keep separate addresses");
+  for (const id of ids) assert.ok(rail.includes(`href="#${id}"`));
+  assert.equal(layoutDoc(renderDoc("# T\n\n## One\n", { dir: [], links: {} }), "/ops/t").rail, "", "a short file with no art has none");
 });
