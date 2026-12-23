@@ -4,14 +4,14 @@ import { loadContent, assertRowsCarryNoForbiddenNames, type Content } from "./co
 import { assertFits, charsUsed } from "./rows.ts";
 import type { Row } from "./rows.ts";
 import { assertCovered, subsetToBase64, FORBIDDEN_GLYPHS, fontCoverage } from "./font.ts";
-import { readOps } from "./ops.ts";
+import { readOps, type OpsDoc } from "./ops.ts";
 import { renderDoc } from "./reader.ts";
 import { copyFileSync } from "node:fs";
 import { shellRows } from "./shell.ts";
 import { COLS_NARROW } from "./grid.ts";
 import { motdRows } from "./motd.ts";
 import { promptRows } from "./shell.ts";
-import { HOME, LISTS, listHtml, readerHtml, shellHtml, screenHtml, nappingHtml, notFoundHtml, ROOM_GATE, THEME_GATE } from "./html.ts";
+import { HOME, LISTS, listHtml, readerHtml, shellHtml, screenHtml, nappingHtml, notFoundHtml, ROOM_GATE, THEME_GATE, type Card } from "./html.ts";
 import { BOOT_GATE } from "./boot.ts";
 import { headersFile, robotsTxt, sitemapXml } from "./site.ts";
 import { resumeRows, privacyRows, contactRows, nappingCfg } from "./screens.ts";
@@ -132,10 +132,19 @@ export async function build(content?: Content, where: { out?: URL; art?: URL } =
   mkdirSync(new URL("napping/", OUT), { recursive: true });
   writeFileSync(new URL("napping/index.html", OUT), nappingHtml(c, font));
   writeFileSync(new URL("404.html", OUT), notFoundHtml(c, font));
+  // Drawn from each cover by art/writeups/cards.py. A document without one shares the site's card.
+  const ownCard = (d: OpsDoc): Card | undefined => {
+    const file = `cards/${d.dir.join("/")}/${d.href.split("/").at(-1)}.png`, from = new URL(`../art/${file}`, import.meta.url);
+    const alt = /^!\[([^\]]+)\]\([^)]*\.px\.png\)$/m.exec(d.src)?.[1];
+    if (!alt || !existsSync(from)) return undefined;
+    mkdirSync(new URL(".", new URL(file, OUT)), { recursive: true });
+    copyFileSync(from, new URL(file, OUT));
+    return { file, alt };
+  };
   for (const { d, html: body } of rendered) {
     const dir = new URL(`.${d.href}/`, OUT);
     mkdirSync(dir, { recursive: true });
-    writeFileSync(new URL("index.html", dir), readerHtml(c, readerFont, d.title, body, ["ops", ...d.path].join("/"), { text: d.about, href: d.href }));
+    writeFileSync(new URL("index.html", dir), readerHtml(c, readerFont, d.title, body, ["ops", ...d.path].join("/"), { text: d.about, href: d.href, card: ownCard(d) }));
   }
   for (const list of LISTS) {
     mkdirSync(new URL(`ops/${list}/`, OUT), { recursive: true });

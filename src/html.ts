@@ -62,14 +62,16 @@ const esc = (s: string): string =>
   s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
 /** What a page says of itself to a search engine or a link preview. No `path`: it has no one address (404). */
-type About = { text: string; path?: string };
+type About = { text: string; path?: string; card?: Card };
+/** The picture of a shared link where it is not the site's own: a writeup or lab shows its cover. */
+export type Card = { file: string; alt: string };
 
 /** Every address is absolute: whatever fetches a preview has no page to resolve a relative one against. */
 function shareTags(c: Content, title: string, about: About): string {
   const og = (key: string, value: string | number) => `<meta property="og:${key}" content="${esc(String(value))}">\n`;
   const url = about.path === undefined ? undefined : `${c.site}${about.path}`;
   return `<meta name="description" content="${esc(about.text)}">
-${url ? `<link rel="canonical" href="${esc(url)}">\n${og("url", url)}` : ""}${og("type", "website")}${og("site_name", c.handle)}${og("title", title)}${og("description", about.text)}${og("image", `${c.site}/${CARD.file}`)}${og("image:width", CARD.w)}${og("image:height", CARD.h)}${og("image:alt", c.share.cardAlt)}<meta name="twitter:card" content="summary_large_image">`;
+${url ? `<link rel="canonical" href="${esc(url)}">\n${og("url", url)}` : ""}${og("type", "website")}${og("site_name", c.handle)}${og("title", title)}${og("description", about.text)}${og("image", `${c.site}/${about.card?.file ?? CARD.file}`)}${og("image:width", CARD.w)}${og("image:height", CARD.h)}${og("image:alt", about.card?.alt ?? c.share.cardAlt)}<meta name="twitter:card" content="summary_large_image">`;
 }
 
 /**
@@ -261,7 +263,7 @@ export type OpsList = (typeof LISTS)[number];
  * A document from `ops/`, rendered: the page `cat file.md` opens. A focused screen, so `q` or Esc
  * goes back to the shell, and its own address, so a writeup can be linked straight from a CV.
  */
-export function readerHtml(c: Content, font: string, title: string, bodyHtml: string, path: string, about: { text: string; href: string }): string {
+export function readerHtml(c: Content, font: string, title: string, bodyHtml: string, path: string, about: { text: string; href: string; card?: Card }): string {
   const { body: text, rail } = layoutDoc(bodyHtml, about.href);
   const list = LISTS.find((l) => about.href.startsWith(`/ops/${l}/`));
   const body = `  <main class="term reader" id="term">
@@ -273,7 +275,7 @@ ${text}
     </div>${rail ? `\n    <aside class="reader-rail md">${rail}</aside>` : ""}
 ${pagebar("", list ? { href: `/ops/${list}/`, text: `all ${list}` } : undefined)}
   </main>`;
-  return doc(c, font, `${title} \u00b7 ${c.handle}`, { text: about.text || `${title}: a file from ${c.handle}'s ops folder.`, path: `${about.href}/` }, body, config(c, "reader"));
+  return doc(c, font, `${title} \u00b7 ${c.handle}`, { text: about.text || `${title}: a file from ${c.handle}'s ops folder.`, path: `${about.href}/`, card: about.card }, body, config(c, "reader"));
 }
 
 /** A description cut for length ends in "…"; here there is room to stop at the last full sentence instead. */
