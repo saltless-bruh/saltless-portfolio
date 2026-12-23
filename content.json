@@ -13,6 +13,7 @@
     "napping": "A pretend agent CLI with real projects behind it: the LLM agents and local-model tools LAZIE builds, and how each one works.",
     "privacy": "What this site records about its visitors, in a few lines.",
     "contact": "How to reach LAZIE: email, GitHub, LinkedIn and Telegram.",
+    "writeups": "CTF and cryptography olympiad problems by LAZIE, each one explained step by step.",
     "notFound": "No page lives at this address."
   },
   "prompt": {
@@ -223,14 +224,16 @@
     ],
     "honors": [
       {
-        "text": "nsucrypto 2026 · bronze, cryptography olympiad; 74 medalists of 400+ entrants"
+        "text": "nsucrypto 2026 · bronze, cryptography olympiad; 74 medalists of 400+ entrants",
+        "href": "/ops/writeups/#nsucrypto-2026"
       },
       {
         "text": "iciit 2027 (acm) · co-author, agentmailguard benchmark paper",
         "href": "https://github.com/leluc212/AgentMailGuard"
       },
       {
-        "text": "redreaper ctf 2026 · team ranked 42 of 369; i solved 7 challenges"
+        "text": "redreaper ctf 2026 · team ranked 42 of 369; i solved 7 challenges",
+        "href": "/ops/writeups/#redreaper-ctf-2026"
       },
       {
         "text": "net challenge 2026 · best individual contestant, qualifier"
@@ -239,7 +242,8 @@
         "text": "greyctf 2026 · solved 4 of 5 ai/ml challenges"
       },
       {
-        "text": "tuctf 2026 · team placed 85th"
+        "text": "tuctf 2026 · team placed 85th",
+        "href": "/ops/writeups/#tuctf-2026"
       }
     ],
     "certs": [

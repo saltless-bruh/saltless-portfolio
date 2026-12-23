@@ -148,6 +148,22 @@ pre, code, kbd, samp { font-family: inherit; font-size: 1em }
 }
 @media (min-width: 1280px) { .reader { --art: 3 } }
 @media (min-width: 1440px) { .reader { --art: 4 } }
+/* The list of writeups: art beside its words, at whole-number scale. One column, then two; on a phone
+   the art sits above the words. The whole entry is the link, and the title carries it. */
+.writeups { --art: 2; max-width: 84ch; margin-inline: auto }
+.writeups ul { list-style: none; padding: 0; margin: 0; display: grid; gap: 2em 5ch }
+.writeups li { position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 2ch; align-items: start }
+.writeups li > .px { width: calc(var(--px) * var(--art) * 1px) }
+.writeups h2 { margin: 2.4em 0 1em }
+.writeups h3 { margin: 0 } .writeups h3::before { content: none }
+.writeups li p { margin: 0 } .writeups li .muted { margin-bottom: .4em }
+.writeups h3 a { text-decoration: none }
+.writeups h3 a::after { content: ""; position: absolute; inset: 0 }
+.writeups li:hover h3 a, .writeups h3 a:focus-visible { text-decoration: underline }
+.writeups .reader-back { margin-top: 2.4em }
+@media (max-width: 720px) { .writeups li { grid-template-columns: minmax(0, 1fr); gap: .6em } }
+@media (min-width: 1000px) { .writeups { --art: 1; max-width: 150ch } .writeups ul { grid-template-columns: repeat(2, minmax(0, 1fr)) } }
+@media (min-width: 1440px) { .writeups { --art: 2 } }
 .md-code { border: 1px solid var(--border); margin-inline: 0 }
 .md-code figcaption { color: var(--muted); border-bottom: 1px solid var(--border); padding: 0 1ch }
 .md-code pre { margin: 0; padding: .5em 1ch; overflow-x: auto; white-space: pre }

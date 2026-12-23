@@ -13,6 +13,7 @@ export type Link = { label: string; href: string };
 export type Job = { role: string; org: string; dates: string; about: string; did: string[] };
 /** A test whose report is published here: `href` is this site's own page, never the lab's. */
 export type Pentest = { name: string; href: string; meta: string; did: string[] };
+/** `href` is an https address or a page of this site under /ops/. */
 export type Honor = { text: string; href?: string };
 export type Cert = { name: string; state: string };
 export type Resume = {
@@ -61,7 +62,7 @@ export type Content = {
   /** The site's public address, with no trailing slash: previews and canonical links must be absolute. */
   site: string;
   /** What a search result or a shared link says about each page (`/` says `intro.line`), and the card's alt text. */
-  share: Record<"cardAlt" | "resume" | "napping" | "privacy" | "contact" | "notFound", string>;
+  share: Record<"cardAlt" | "resume" | "napping" | "privacy" | "contact" | "writeups" | "notFound", string>;
   handle: string;
   login: string;
   version: string;
@@ -186,7 +187,7 @@ export function validateContent(raw: unknown): Content {
       const text = str(o.text, `resume.honors[${i}].text`);
       if (o.href === undefined) return { text };
       const href = str(o.href, `resume.honors[${i}].href`);
-      if (!href.startsWith("https://")) throw new Error(`content.json: resume.honors[${i}].href must be https`);
+      if (!href.startsWith("https://") && !/^\/ops\/(?!.*\.\.)/.test(href)) throw new Error(`content.json: resume.honors[${i}].href must be https, or a page under /ops/`);
       return { text, href };
     }),
     certs: arr(r.certs, "resume.certs").map((v, i) => {
@@ -327,7 +328,7 @@ export function validateContent(raw: unknown): Content {
   const site = str(c.site, "site");
   if (!/^https:\/\/[^/\s]+$/.test(site)) throw new Error("content.json: site must be an https address with no path or trailing slash");
   const sh = obj(c.share, "share");
-  const share = Object.fromEntries((["cardAlt", "resume", "napping", "privacy", "contact", "notFound"] as const)
+  const share = Object.fromEntries((["cardAlt", "resume", "napping", "privacy", "contact", "writeups", "notFound"] as const)
     .map((k) => [k, str(sh[k], `share.${k}`)])) as Content["share"];
   const out: Content = {
     site,

@@ -6,7 +6,7 @@ import type { Node } from "./client/fs.ts";
  * documents a visitor can `ls` and `cat`; images beside them are assets the reader shows; anything
  * else is ignored. Adding a writeup is adding a file here, and nothing else.
  */
-export type OpsDoc = { path: string[]; dir: string[]; href: string; title: string; about: string; src: string };
+export type OpsDoc = { path: string[]; dir: string[]; href: string; title: string; about: string; tags: string[]; src: string };
 export type OpsAsset = { path: string[]; file: URL; px?: [w: number, h: number] };
 
 /** Pixel art, named `*.px.png`: one image pixel per art pixel, which the reader enlarges by a whole number. */
@@ -19,6 +19,10 @@ const ASSET = /\.(png|jpe?g|gif|webp|svg)$/i;
 /** An address segment: lowercase, spaces to dashes, nothing a URL would need escaping for. */
 export const slug = (name: string): string =>
   name.replace(/\.md$/i, "").toLowerCase().replace(/\s+/g, "-").replace(/[^a-z0-9._-]/g, "");
+
+/** The tag line under a heading: nothing but code spans, "`writeup` · `web` · `2026-10` · `some ctf 2026`". */
+const tagLine = (prose: string): string[] =>
+  [...(/^(?:`[^`\n]+`[ \t·]*)+$/m.exec(prose)?.[0] ?? "").matchAll(/`([^`]+)`/g)].map((m) => m[1]!);
 
 /** The longest description a preview or a search result shows whole, more or less. */
 const ABOUT_MAX = 200;
@@ -60,11 +64,11 @@ export function readOps(root: URL): { tree: Node; docs: OpsDoc[]; assets: OpsAss
         if (other) throw new Error(`ops/${other} and ops/${[...at, name].join("/")} would share the same address ${href}: rename one`);
         taken.set(href, [...at, name].join("/"));
         // The first heading outside code, without its Markdown marks: a `# comment` in a bash block is
-        // not the title, and `# **Real** \`Title\`` is "Real Title" in a browser tab.
+        // not the title, and `# **Real** \`Title\`` is "Real Title" in a browser tab. An underscore inside a word is part of the name, as in Markdown.
         const prose = src.replace(/^(```|~~~)[^\n]*\n[\s\S]*?^\1[ \t]*$/gm, "");
         const heading = /^#\s+(.+)$/m.exec(prose)?.[1];
-        const title = heading ? heading.replace(/[*_`]/g, "").replace(/\s+/g, " ").trim() : name.replace(/\.md$/i, "");
-        docs.push({ path: [...at, name], dir: at, href, title, about: firstParagraph(prose), src });
+        const title = heading ? heading.replace(/[*`]|(?<![\p{L}\p{N}])_+|_+(?![\p{L}\p{N}])/gu, "").replace(/\s+/g, " ").trim() : name.replace(/\.md$/i, "");
+        docs.push({ path: [...at, name], dir: at, href, title, about: firstParagraph(prose), tags: tagLine(prose), src });
         kids[name] = { dir: false, href };
       } else if (ASSET.test(name)) {
         assets.push({ path: [...at, name], file: url, ...(PIXEL_ART.test(name) ? { px: pngSize(url) } : {}) });

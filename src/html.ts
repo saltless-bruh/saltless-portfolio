@@ -1,4 +1,5 @@
 import { layoutDoc } from "./reader.ts";
+import type { OpsDoc } from "./ops.ts";
 import type { Content } from "./content.ts";
 import { css } from "./css.ts";
 import { renderRowsHtml } from "./rows.ts";
@@ -259,6 +260,43 @@ ${text}
     </div>${rail ? `\n    <aside class="reader-rail md">${rail}</aside>` : ""}
   </main>`;
   return doc(c, font, `${title} \u00b7 ${c.handle}`, { text: about.text || `${title}: a file from ${c.handle}'s ops folder.`, path: `${about.href}/` }, body, config(c, "reader"));
+}
+
+/** A description cut for length ends in "…"; here there is room to stop at the last full sentence instead. */
+const wholeSentences = (about: string): string => about.replace(/^(.*[.!?])(\s.*)?…$/, "$1");
+
+/**
+ * Every writeup on one page, so one link can stand for all of them: what `ls ops/writeups` prints, with
+ * each file's art and first words. Grouped by event, newest first; an event's heading is an address the
+ * resume links to. A writeup's tag line is `writeup` · category · date · event, then anything else.
+ */
+export function writeupsHtml(c: Content, font: string, docs: OpsDoc[], px: Record<string, [number, number]>): string {
+  const events = new Map<string, OpsDoc[]>();
+  for (const d of docs) {
+    const [, category, date, event] = d.tags;
+    if (!category || !date || !event) throw new Error(`ops/${d.path.join("/")} needs a tag line: \`writeup\` · \`category\` · \`date\` · \`event\``);
+    events.set(event, [...(events.get(event) ?? []), d]);
+  }
+  const newest = (ds: OpsDoc[]) => ds.map((d) => d.tags[2]!).sort().at(-1)!;
+  const groups = [...events].sort(([, a], [, b]) => newest(b).localeCompare(newest(a)) || b.length - a.length);
+  const entry = (d: OpsDoc): string => {
+    const src = `${d.href}.px.png`, size = px[src];
+    // The picture says nothing the title beside it does not, so it has no alt text of its own.
+    const img = size ? `<img class="px" src="${esc(src)}" style="--px:${size[0]}" width="${size[0]}" height="${size[1]}" loading="lazy" alt="">` : "";
+    return `<li>${img}<div><h3><a href="${esc(d.href)}/">${esc(d.title)}</a></h3>
+<p class="muted">${esc([d.tags[1], ...d.tags.slice(4)].join(", "))}</p>
+<p>${esc(wholeSentences(d.about))}</p></div></li>`;
+  };
+  const body = `  <main class="term writeups md" id="term">
+    <div class="row"><span class="muted" style="--c:0">ls ops/writeups</span></div>
+    <h1>Writeups</h1>
+${groups.map(([event, ds]) => {
+    const id = event.replace(/[^a-z0-9]+/gi, "-");
+    return `<section aria-labelledby="${esc(id)}">\n<h2 id="${esc(id)}">${esc(event)}</h2>\n<ul>\n${ds.map(entry).join("\n")}\n</ul>\n</section>`;
+  }).join("\n")}
+    <p class="reader-back"><a href="/">q / Esc · back to the shell</a></p>
+  </main>`;
+  return doc(c, font, `writeups \u00b7 ${c.handle}`, { text: c.share.writeups, path: "/ops/writeups/" }, body, config(c, "reader"));
 }
 
 /**
