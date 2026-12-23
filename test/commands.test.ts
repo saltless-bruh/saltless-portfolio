@@ -138,3 +138,34 @@ test("a typed line turns green at its first word, once that word is a command, a
   assert.equal(typedHtml("nope <b>", cfg), "nope &lt;b&gt;");
   assert.equal(typedHtml("", cfg), "");
 });
+
+/** The shell as it ships: the real help entries over a small tree. */
+const lists: Cfg = { ...cfg, screens: [{ cmd: "resume", blurb: "" }, { cmd: "writeups", blurb: "{n} explained.", href: "/ops/writeups/" }],
+  fs: { dir: true, kids: { ops: { dir: true, kids: {
+    reports: { dir: true, kids: { "blogcms.md": f("/ops/reports/blogcms") } },
+    writeups: { dir: true, kids: { "a.md": f("/ops/writeups/a"), "b b.md": f("/ops/writeups/b-b") } } } } } } };
+const runs = (o: Outcome) => (o.kind === "rows" ? o.rows.flatMap((r) => r.runs) : []);
+
+test("a list page is a command of its own, and help counts what is in it", () => {
+  assert.deepEqual(run("writeups", lists), { kind: "go", to: "/ops/writeups/" });
+  assert.deepEqual(run("resume", lists), { kind: "go", to: "/resume" });
+  const help = runs(run("help", lists));
+  assert.equal(help.find((r) => r.text === "writeups")?.href, "/ops/writeups/");
+  assert.ok(help.some((r) => r.text === "2 explained."));
+});
+
+test("every name ls prints can be clicked, from any folder and after a later cd", () => {
+  const names = (cmd: string, cwd: string[] = []) => runs(run(cmd, lists, cwd)).map((r) => [r.text, r.cmd, r.href]);
+  assert.deepEqual(names("ls"), [["ops/", "ls ~/ops", undefined]]);
+  const ops = [["reports/", "ls ~/ops/reports", undefined], ["writeups/", "writeups", "/ops/writeups/"]];
+  assert.deepEqual(names("ls ops"), ops);
+  assert.deepEqual(names("ls", ["ops"]), ops);
+  const files = [["a.md", "cat ~/ops/writeups/a.md", "/ops/writeups/a"], ["b b.md", "cat ~/ops/writeups/b b.md", "/ops/writeups/b-b"]];
+  assert.deepEqual(names("ls ../writeups", ["ops", "reports"]), files);
+  assert.deepEqual(names("ls a.md", ["ops", "writeups"]), [files[0]]);
+  // What a click runs does what the name says, wherever the visitor is by then.
+  for (const [, cmd] of [...ops, ...files]) {
+    const o = run(cmd!, lists, ["ops", "reports"]);
+    assert.ok(o.kind === "go" || (o.kind === "rows" && o.status === 0), cmd!);
+  }
+});

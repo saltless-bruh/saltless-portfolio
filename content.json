@@ -55,6 +55,16 @@
       "blurb": "the CV. start here if you are hiring."
     },
     {
+      "cmd": "writeups",
+      "blurb": "{n} ctf and crypto challenges, explained.",
+      "href": "/ops/writeups/"
+    },
+    {
+      "cmd": "labs",
+      "blurb": "{n} security labs, explained.",
+      "href": "/ops/labs/"
+    },
+    {
       "cmd": "napping",
       "blurb": "agent CLI. what I build when it is not offence."
     },

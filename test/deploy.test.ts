@@ -54,7 +54,7 @@ test("help never lists a route with no page behind it", async () => {
   const { loadContent } = await import("../src/content.ts");
   const { existsSync } = await import("node:fs");
   const out = await site();
-  for (const s of loadContent().screens) assert.ok(existsSync(new URL(`${s.cmd}/index.html`, out)), `${s.cmd} is in help but 404s`);
+  for (const s of loadContent().screens) assert.ok(existsSync(new URL(`.${s.href ?? `/${s.cmd}/`}index.html`, out)), `${s.cmd} is in help but 404s`);
 });
 
 test("no page carries the tmux window bar any more", async () => {

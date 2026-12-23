@@ -27,10 +27,10 @@ test("paths resolve from the working directory, from ~, and never above ~", () =
 });
 
 test("ls lists a directory, folders first and marked, and says when one is empty", () => {
-  assert.deepEqual(ls(tree, [], undefined, EMPTY), { entries: ["ops/"], status: 0 });
-  assert.deepEqual(ls(tree, ["ops"], undefined, EMPTY), { entries: ["reports/", "tools/", "writeups/", "certs.md"], status: 0 });
+  assert.deepEqual(ls(tree, [], undefined, EMPTY), { entries: ["ops/"], at: [["ops"]], status: 0 });
+  assert.deepEqual(ls(tree, ["ops"], undefined, EMPTY), { entries: ["reports/", "tools/", "writeups/", "certs.md"], at: ["reports", "tools", "writeups", "certs.md"].map((n) => ["ops", n]), status: 0 });
   assert.deepEqual(ls(tree, ["ops"], "writeups", EMPTY), { entries: [], note: EMPTY, status: 0 });
-  assert.deepEqual(ls(tree, [], "ops/certs.md", EMPTY), { entries: ["ops/certs.md"], status: 0 });
+  assert.deepEqual(ls(tree, [], "ops/certs.md", EMPTY), { entries: ["ops/certs.md"], at: [["ops", "certs.md"]], status: 0 });
   assert.deepEqual(ls(tree, [], "nope", EMPTY), { entries: [], error: "ls: cannot access 'nope': No such file or directory", status: 2 });
 });
 
