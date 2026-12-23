@@ -136,6 +136,7 @@ test("nothing the résumé says is lost in its boxes, and each job and project s
   assert.match(css(""), /\.entry \{[^}]*break-inside: avoid/);
   assert.equal(html.match(/<div class="entry head">/g)?.length, c.resume.testing.length, "a test's name runs over both columns of what was done");
   assert.match(css(""), /\.entry\.head \{[^}]*column-span: all/);
+  assert.equal(css("").match(/\.entry ~ \.entry\.head \{[^}]*\}/g)?.join(), ".entry ~ .entry.head { margin-top: var(--cell-h) }", "a line between two tests, in print too");
 });
 
 test("the pages' pictures step on the room's beat, whole frames only, and hold still for reduced motion", () => {

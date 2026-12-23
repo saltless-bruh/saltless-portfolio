@@ -381,7 +381,6 @@ a[data-cmd] { text-decoration: none }
   .plate-more h2 { position: static; padding: 0; margin: var(--cell-h) 0 calc(var(--cell-h) * .3); break-after: avoid }
   .plate-more .note:not(:last-child) { margin: 0 }
   .wide .entries { columns: auto }
-  .entry ~ .entry.head { margin-top: 0 }
   .entry .row { line-height: inherit }
   .wide .entry:not(:last-child):is(.head, :not(:has(.row + .row))) { padding-bottom: 0 }
   .plate p { max-width: none; line-height: inherit }
