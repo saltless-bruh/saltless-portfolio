@@ -14,7 +14,7 @@
     "privacy": "What this site records about its visitors, in a few lines.",
     "contact": "How to reach LAZIE: email, GitHub, LinkedIn and Telegram.",
     "writeups": "CTF and cryptography olympiad problems by LAZIE, each one explained step by step.",
-    "labs": "Web security training labs solved by LAZIE: what was wrong, how it broke, and how to fix it.",
+    "labs": "Web security training labs by LAZIE: what was wrong, how it broke, and how to fix it.",
     "notFound": "No page lives at this address."
   },
   "prompt": {
@@ -124,6 +124,15 @@
           "worst chain, no account needed: leaked secret → forged admin token → web shell",
           "also: nosql injection, idor, self-service admin, stored xss, a guessable otp",
           "each finding got its steps, evidence, impact, root cause and fix"
+        ]
+      },
+      {
+        "name": "seven web security labs, explained",
+        "href": "/ops/labs/",
+        "meta": "portswigger web security academy · 2026-01 to 2026-03",
+        "did": [
+          "sql injection, race condition, oauth, file upload, xss, cookies, .git",
+          "each page: the steps, the failed tries, why it worked, how to fix it"
         ]
       }
     ],

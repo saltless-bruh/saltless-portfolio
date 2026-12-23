@@ -41,3 +41,11 @@ test("a lab names its source, says how to fix the flaw, and keeps the lab's own 
     assert.doesNotMatch(d.src, /web-security-academy\.net|exploit-server\.net|session=/, d.href);
   }
 });
+
+test("the resume leads to the labs, and its count of them is right", () => {
+  const t = c.resume.testing.find((x) => x.href === "/ops/labs/");
+  assert.ok(t, "no labs entry under security testing");
+  assert.ok(t.name.startsWith("seven web security labs"), "six pages, and the cookie page covers two labs");
+  assert.ok(read("resume/index.html").includes('<a href="/ops/labs/">'));
+  assert.equal(labs.flatMap((d) => d.src.match(/\]\(https:\/\/portswigger\.net\/web-security\//g) ?? []).length, 7);
+});

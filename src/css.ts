@@ -284,6 +284,7 @@ a.door:hover, button.door[type]:hover, a.door:focus-visible, button.door[type]:f
 .entry { break-inside: avoid }
 .entry .row { line-height: 1.45 }
 .entry.head { column-span: all }
+.entry ~ .entry.head { margin-top: var(--cell-h) }
 .wide .entry:not(:last-child) { padding-bottom: var(--cell-h) }
 .wide .entry:not(:last-child):is(.head, :not(:has(.row + .row))) { padding-bottom: calc(var(--cell-h) * .4) }
 @container screen (max-width: 520px) { .plate-more { padding: calc(var(--cell-h) * 1) 6px 6px } .plate-more .note { padding-inline: calc(var(--cell-w) * 1.5) } }
@@ -371,7 +372,7 @@ a[data-cmd] { text-decoration: none }
   html:root:root { --bg: #fff; --surface: #fff; --border: #8a8f8c; --text: #1c2124; --muted: #4c5659; --accent: #23613a; --warning: #6b4d00; --error: #a32623; --info: #1f5673; --f-bg: #fff; --bands: ${bandedFill("light")}; color-scheme: light }
   html.room { overflow: visible }
   .screen { padding: 0; min-height: 0 }
-  .term, .term.agent { --fs: 9pt; padding-bottom: 0 }
+  .term, .term.agent { --fs: 8.5pt; padding-bottom: 0 }
   .term.plated { display: block; min-height: 0 }
   .plate, .cell, .note { box-shadow: none }
   .plate-words > .accent-bold { display: none }
@@ -380,6 +381,7 @@ a[data-cmd] { text-decoration: none }
   .plate-more h2 { position: static; padding: 0; margin: var(--cell-h) 0 calc(var(--cell-h) * .3); break-after: avoid }
   .plate-more .note:not(:last-child) { margin: 0 }
   .wide .entries { columns: auto }
+  .entry ~ .entry.head { margin-top: 0 }
   .entry .row { line-height: inherit }
   .wide .entry:not(:last-child):is(.head, :not(:has(.row + .row))) { padding-bottom: 0 }
   .plate p { max-width: none; line-height: inherit }

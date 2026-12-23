@@ -69,11 +69,11 @@ test("the résumé is a portfolio too: every job, test and project says what it 
   }
 });
 
-test("the pentest links to the approved summary on this site, and to nothing of the lab's", () => {
+test("security testing links to pages on this site, and to nothing of the lab's", () => {
   const html = renderRowsHtml(resumeRows(c));
   for (const t of c.resume.testing) {
-    assert.match(t.href, /^\/ops\/reports\//);
-    assert.ok(existsSync(new URL(`..${t.href}.md`, import.meta.url)), `${t.href} has no document behind it`);
+    assert.match(t.href, /^\/ops\/(reports\/|labs\/$)/);
+    assert.ok(existsSync(new URL(t.href.endsWith("/") ? `..${t.href}` : `..${t.href}.md`, import.meta.url)), `${t.href} has nothing behind it`);
     assert.ok(html.includes(`<a href="${t.href}">`));
     assert.doesNotMatch(JSON.stringify(t), /https?:|github/);
   }
