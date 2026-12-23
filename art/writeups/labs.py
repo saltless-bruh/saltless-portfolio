@@ -117,4 +117,85 @@ def cabinet():   # the shelf is clean; the drawer remembers
     _, d = a.layer(); d.rectangle([14, 44, 80, 68], INK); d.rectangle([13, 43, 78, 66], S); d.rectangle([14, 44, 78, 66], EDGE); d.rectangle([36, 57, 56, 60], S); d.rectangle([29, 47, 63, 54], WHITE); mid(d, 46, 49, "COMMIT 1", INK)
     save(a, "deleted-but-not-gone")
 
-for f in (shell, coupon, errors, cookie, badge, cabinet): f()
+def lens(a, x, y, r, back, tilt=1):   # a magnifying glass; what it shows is drawn over it by the caller
+    _, d = a.layer()
+    for k in range(-2, 3): d.line([x + tilt * (r * 7 // 10) + k, y + r * 7 // 10, x + tilt * (r * 7 // 10 + 17) + k, y + r * 7 // 10 + 17], WOOD if k < 1 else WOOD_L)
+    disc(d, x, y, r + 2, INK); disc(d, x, y, r + 1, S); disc(d, x, y, r - 1, back)
+    d.arc([x - r + 3, y - r + 3, x + r - 3, y + r - 3], 225, 262, WHITE)
+
+def floppy():   # a letter comes out of the space the disk calls empty
+    a = scene((0, "#3b4a44"), (70, WOOD_L), (72, WOOD), (92, WOOD_D))
+    _, d = a.layer()
+    for y in range(6, 70, 8): d.line([0, y, 159, y], "#405049")
+    for x, y in ((8, 78), (40, 84), (120, 80), (138, 88), (64, 90)): d.line([x, y, x + 14, y], WOOD_D)
+    _, d = a.layer(); d.rectangle([34, 14, 102, 84], "#2c3830")                                    # shadow
+    _, d = a.layer()                                                                               # the disk
+    d.polygon([(30, 10), (92, 10), (98, 16), (98, 80), (30, 80)], INK); d.polygon([(31, 11), (91, 11), (97, 17), (97, 79), (31, 79)], "#38434a")
+    d.line([(31, 79), (31, 11), (91, 11)], EDGE); d.rectangle([34, 74, 37, 77], INK)
+    d.rectangle([46, 11, 82, 29], S); d.rectangle([46, 28, 82, 29], SH); d.rectangle([69, 14, 76, 26], "#38434a"); d.line([47, 11, 81, 11], WHITE)
+    _, d = a.layer()                                                                               # its label: two files, then nothing
+    d.rectangle([37, 36, 91, 79], LT); d.rectangle([37, 36, 91, 38], RED)
+    text(d, 41, 42, "CLIENT.MDB", INK); text(d, 41, 50, "INCOME.XLS", INK)
+    for x in range(41, 88, 4): d.rectangle([x, 58, x + 1, 58], SH); d.rectangle([x, 74, x + 1, 74], SH)
+    for y in range(58, 75, 4): d.rectangle([41, y, 41, y + 1], SH); d.rectangle([87, y, 87, y + 1], SH)
+    _, d = a.layer()                                                                               # the letter, rising
+    d.polygon([(66, 66), (112, 54), (119, 80), (73, 92)], "#2c3830"); d.polygon([(64, 62), (110, 50), (117, 76), (71, 88)], WHITE)
+    d.line([(64, 62), (71, 88), (117, 76)], SH); d.line([(64, 62), (92, 71), (110, 50)], S); d.line([(65, 62), (92, 70), (109, 50)], LT)
+    d.line([(71, 88), (86, 69)], LT); d.line([(117, 76), (97, 67)], LT); disc(d, 92, 71, 3, RED); d.point([(91, 70), (92, 70)], ORANGE)
+    lens(a, 126, 30, 17, "#54655c")
+    _, d = a.layer(); mid(d, 127, 24, "LETTER", YELLOW); mid(d, 127, 32, "FOUND", GREEN)
+    save(a, "letters-in-empty-space")
+
+def scanner():   # files on a belt, and the one that matches the rule
+    a = scene((0, "#33424a"), (58, "#3d4e56"), (84, "#2b363c"))
+    _, d = a.layer()
+    for x in range(0, 160, 20): d.line([x, 0, x, 57], "#394a52")
+    d.rectangle([6, 8, 48, 26], INK); d.rectangle([7, 9, 47, 25], PANEL); text(d, 10, 11, "68 65 6C", TEAL); text(d, 10, 18, "6C 6F * ", TEAL)
+    d.rectangle([112, 8, 154, 26], INK); d.rectangle([113, 9, 153, 25], PANEL); mid(d, 133, 11, "RULES", DIM); mid(d, 133, 18, "8707441", YELLOW)
+    _, d = a.layer()                                                                               # the belt
+    d.rectangle([0, 72, 159, 83], INK); d.rectangle([0, 72, 159, 74], EDGE)
+    for x in range(4, 160, 14): disc(d, x, 79, 3, EDGE); d.point((x, 79), INK)
+    for x in (20, 134): d.rectangle([x, 84, x + 6, 95], EDGE); d.rectangle([x, 84, x + 1, 95], S)
+    _, d = a.layer()                                                                               # the light under the scanner
+    d.polygon([(66, 34), (94, 34), (100, 71), (60, 71)], "#6e4a4c"); d.polygon([(72, 34), (88, 34), (92, 71), (68, 71)], "#85575a")
+    def page(x, col, line, y=48):
+        _, d = a.layer(); d.polygon([(x, y), (x + 13, y), (x + 19, y + 6), (x + 19, 71), (x, 71)], col); d.polygon([(x + 13, y), (x + 13, y + 6), (x + 19, y + 6)], line)
+        for k, w in enumerate((8, 13, 11, 13)): d.line([x + 3, y + 7 + k * 4, x + 3 + w - (3 if k == 0 else 0), y + 7 + k * 4], line)
+        d.line([x + 19, y + 6, x + 19, 71], line)
+        return d
+    page(8, WHITE, S); page(34, LT, SH); page(108, WHITE, S); page(134, LT, SH)
+    d = page(70, RED, "#8c4a4c", 44); d.rectangle([72, 55, 88, 67], INK); text(d, 75, 56, "HEL", YELLOW); text(d, 75, 62, "LO*", YELLOW)
+    _, d = a.layer()                                                                               # the scanner head
+    d.rectangle([54, 6, 106, 33], INK); d.rectangle([55, 7, 105, 32], S); d.rectangle([55, 7, 105, 8], WHITE); d.rectangle([55, 29, 105, 32], SH)
+    d.rectangle([60, 12, 100, 24], INK); mid(d, 80, 16, "FOUND 1", RED); d.rectangle([66, 32, 94, 34], RED); d.rectangle([70, 33, 90, 33], ORANGE)
+    d.rectangle([76, 0, 84, 5], EDGE)
+    for x in (17, 43, 117, 143): d.line([(x - 3, 38), (x - 1, 40), (x + 3, 36)], GREEN); d.line([(x - 3, 39), (x - 1, 41), (x + 3, 37)], GREEN)
+    save(a, "my-own-virus-signature")
+
+def jar():   # sealed, and read from outside
+    a = scene((0, "#45403f"), (66, WOOD_L), (68, WOOD), (90, WOOD_D))
+    _, d = a.layer()
+    d.rectangle([0, 14, 159, 16], WOOD_D); d.rectangle([0, 12, 159, 13], WOOD)                      # a shelf of reports behind
+    for x, w, h, c in ((92, 6, 11, "#5b6b6a"), (99, 5, 9, "#6d5a4a"), (105, 7, 12, "#54655c"), (113, 4, 8, "#7a6a55"), (140, 6, 10, "#5b6b6a"), (147, 5, 12, "#6d5a4a")): d.rectangle([x, 12 - h, x + w - 1, 11], c)
+    _, d = a.layer(); d.ellipse([14, 76, 78, 88], WOOD_D)
+    _, d = a.layer()                                                                               # the glass
+    d.rectangle([16, 22, 72, 80], "#7f9b98"); d.rectangle([18, 24, 70, 78], "#56696a"); d.rectangle([18, 70, 70, 78], "#4b5c5e")
+    for x, y in ((16, 22), (72, 22), (16, 80), (72, 80)): d.point((x, y), "#45403f" if y == 22 else WOOD)
+    _, d = a.layer(); d.rectangle([14, 12, 74, 21], INK); d.rectangle([15, 13, 73, 20], ORANGE); d.rectangle([15, 13, 73, 14], YELLOW)
+    for x in range(18, 73, 5): d.line([x, 15, x, 20], "#b06f58")
+    _, d = a.layer()                                                                               # the bug
+    for y, k in ((44, -5), (52, 0), (60, 5)):
+        d.line([(34, y), (27, y + k), (24, y + k + 4)], INK); d.line([(54, y), (61, y + k), (64, y + k + 4)], INK)
+    d.line([(41, 34), (37, 28)], INK); d.line([(47, 34), (51, 28)], INK); d.point([(36, 27), (52, 27)], RED)
+    d.ellipse([32, 38, 56, 68], INK); d.ellipse([33, 39, 55, 67], "#a85a5c"); d.ellipse([35, 41, 48, 58], RED); d.line([44, 40, 44, 67], INK)
+    d.ellipse([37, 32, 51, 42], INK); d.point([(41, 36), (47, 36)], YELLOW)
+    for x, y in ((37, 48), (49, 48), (38, 57), (49, 58)): d.rectangle([x, y, x + 2, y + 2], INK)
+    _, d = a.layer(); d.rectangle([20, 26, 21, 62], "#a9c4be"); d.rectangle([20, 65, 21, 67], "#a9c4be"); d.line([67, 28, 67, 50], "#6f8886")
+    _, d = a.layer(); d.rectangle([29, 71, 59, 79], WHITE); mid(d, 44, 73, "DLL", RED)
+    _, d = a.layer(); d.polygon([(84, 72), (150, 72), (154, 88), (80, 88)], WOOD_D); d.polygon([(84, 70), (150, 70), (154, 86), (80, 86)], LT)   # the notes
+    text(d, 90, 74, "FIND  COPY", SH); text(d, 88, 80, "SEND  RECV", SH)
+    lens(a, 116, 42, 24, "#2b363c")
+    _, d = a.layer(); big(d, 98, 33, "KERNE"[:5], TEXT); big(d, 104, 43, "1", YELLOW); big(d, 112, 43, "32", TEXT); d.rectangle([103, 55, 110, 56], RED)
+    save(a, "malware-read-not-run")
+
+for f in (shell, coupon, errors, cookie, badge, cabinet, floppy, scanner, jar): f()
